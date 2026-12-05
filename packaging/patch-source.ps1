@@ -158,6 +158,12 @@ $sc = $sc.Replace("        CONDITION WIN32 AND XAUDIO2_FOUND`n", "        CONDIT
 $sc = $sc.Replace("        CONDITION WIN32 AND XAUDIO2_FOUND`r`n", "        CONDITION WIN32 AND XAUDIO2_FOUND AND NOT WINDOWS_STORE`r`n")
 Set-Content -Path $snd -Value $sc -NoNewline
 
+# CreateFile -> CreateFile2 (API UWP) em fios.cpp
+$f = "openttd/src/fios.cpp"
+$fc = Get-Content $f -Raw
+$fc = $fc.Replace("CreateFile(OTTD2FS(filename.c_str()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr)", "CreateFile2(OTTD2FS(filename.c_str()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, nullptr)")
+Set-Content -Path $f -Value $fc -NoNewline
+
 Write-Host "Patch aplicado. winmm/imm32 removidos: $(-not $c.Contains('        imm32'))"
 Write-Host "sound win32 fora: $($sc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "video desktop fora: $($vc.Contains('NOT WINDOWS_STORE'))"
