@@ -45,12 +45,11 @@ Set-Content -Path $m -Value $mc -NoNewline
 $w = "openttd/src/os/windows/win32.cpp"
 $wc = Get-Content $w -Raw
 $stub = @"
-#ifdef WINDOWS_STORE
 #define GetModuleHandle(lp) ((HMODULE)nullptr)
 #define GetVersion() ((DWORD)0x0A00)
 #define GetClipboardData(u) ((HANDLE)nullptr)
+#define OpenClipboard(h) ((BOOL)TRUE)
 #define CloseClipboard() ((BOOL)TRUE)
-#endif
 
 "@
 $wc = $wc.Replace("#include <windows.h>`n", "#include <windows.h>`n" + $stub)
