@@ -41,6 +41,10 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v3
 
+      - name: Build host tools (strgen)
+        shell: pwsh
+        run: ./packaging/build-host-tools.ps1
+
       - name: Setup MSVC env (ARM + UWP)
         shell: pwsh
         run: ./packaging/setup-msvc.ps1
@@ -74,6 +78,7 @@ jobs:
             "-DCMAKE_SYSTEM_NAME=WindowsStore" `
             "-DCMAKE_SYSTEM_VERSION=10.0.19041.0" `
             "-DCMAKE_BUILD_TYPE=Release" `
+            "-DHOST_BINARY_DIR=$($env:GITHUB_WORKSPACE)\host-build" `
             "-DGRFCODEC_EXECUTABLE=" `
             "-DNFORENUM_EXECUTABLE=" 2>&1 | Out-String)
           Write-Host "::warning::MARKER configure-done exit=$LASTEXITCODE len=$($out.Length)"
