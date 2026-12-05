@@ -32,12 +32,8 @@ jobs:
         shell: pwsh
         run: ./packaging/patch-source.ps1
 
-      - name: Setup MSVC (ARM + UWP)
-        uses: step-security/msvc-dev-cmd@v1
-        with:
-          arch: x86_arm
-          uwp: true
-          toolset: '14.29'
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v3
 
       - name: Bootstrap vcpkg
         shell: pwsh
@@ -54,7 +50,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force build | Out-Null
           cd build
-          cmake ../openttd -G Ninja `
+          cmake ../openttd -G "Visual Studio 17 2022" -A ARM -T v142 `
             -DCMAKE_TOOLCHAIN_FILE="$env:GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=arm-uwp `
             -DCMAKE_SYSTEM_NAME=WindowsStore `
