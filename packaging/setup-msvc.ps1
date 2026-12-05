@@ -32,16 +32,20 @@ try {
     $keep = '^(PATH|INCLUDE|LIB|LIBPATH|VSINSTALLDIR|VCINSTALLDIR|VCToolsInstallDir|VSCMD_VER|VSCMD_ARG_TGT_ARCH|VSCMD_ARG_HOST_ARCH|WindowsSdkDir|WindowsSDKVersion|WindowsSdkVerBinPath|WindowsSDKLibVersion|UCRTSDKDIR|UniversalCRTSdkDir|UniversalCRTSdkDir_10|Platform|DevEnvDir|FrameworkDir|FrameworkVersion|LINK)$'
 
     $count = 0
+    $names = @()
     foreach ($line in $raw) {
         if ($line -match '^([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
             $name = $Matches[1]
             $value = $Matches[2]
             if ($name -match $keep -and $value) {
                 Add-Content -Path $env:GITHUB_ENV -Value "$name=$value"
+                $names += $name
                 $count++
             }
         }
     }
+    $erros = ($raw | Where-Object { $_ -match '(?i)error|invalid' } | Select-Object -First 3) -join ' | '
+    Write-Host "::warning::setup-msvc: nomes=$($names -join ',') erros=$erros"
     if ($count -lt 3) { Fail "poucas variaveis exportadas ($count)" }
     Write-Host "::warning::setup-msvc: exportadas $count variaveis"
 }
