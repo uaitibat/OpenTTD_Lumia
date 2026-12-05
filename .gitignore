@@ -1,0 +1,8 @@
+build/
+output/
+staging/
+vcpkg/
+openttd/
+opengfx.zip
+*.tar
+*.pfx

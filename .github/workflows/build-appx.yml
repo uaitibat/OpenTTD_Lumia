@@ -1,0 +1,114 @@
+name: Build OpenTTD UWP (ARM) -> Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: write
+
+env:
+  OTTD_REF: 1.11.2
+  APP_VERSION: 1.11.2.0
+  RELEASE_TAG: lumia-latest
+  ASSET_NAME: OpenTTD-Lumia-arm.appx
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout pipeline repo
+        uses: actions/checkout@v4
+
+      - name: Checkout OpenTTD source
+        uses: actions/checkout@v4
+        with:
+          repository: OpenTTD/OpenTTD
+          ref: ${{ env.OTTD_REF }}
+          path: openttd
+
+      - name: Patch source for UWP
+        shell: pwsh
+        run: ./packaging/patch-source.ps1
+
+      - name: Setup MSVC (ARM + UWP)
+        uses: step-security/msvc-dev-cmd@v1
+        with:
+          arch: arm
+          uwp: true
+          vsversion: 2022
+
+      - name: Bootstrap vcpkg
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/microsoft/vcpkg.git vcpkg
+          ./vcpkg/bootstrap-vcpkg.bat -disableMetrics
+
+      - name: Use our vcpkg manifest
+        shell: pwsh
+        run: Copy-Item vcpkg.json openttd/vcpkg.json -Force
+
+      - name: Configure (WindowsStore / ARM)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          cd build
+          cmake ../openttd -G Ninja `
+            -DCMAKE_TOOLCHAIN_FILE="$env:GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=arm-uwp `
+            -DCMAKE_SYSTEM_NAME=WindowsStore `
+            -DCMAKE_SYSTEM_VERSION=10.0 `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DVCPKG_MANIFEST_MODE=ON `
+            -DGRFCODEC_EXECUTABLE= `
+            -DNFORENUM_EXECUTABLE=
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build --config Release
+
+      - name: Generate store assets
+        shell: pwsh
+        run: ./packaging/make-assets.ps1
+
+      - name: Pack + sign APPX
+        shell: pwsh
+        run: ./packaging/make-appx.ps1
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: appx-arm
+          path: |
+            output/*.appx
+            output/*.cer
+
+  release:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: appx-arm
+          path: appx
+
+      - name: Update the single release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: OpenTTD Lumia (ARM) - latest
+          prerelease: true
+          overwrite_files: true
+          generate_release_notes: false
+          body: |
+            Build automático do OpenTTD ${{ env.OTTD_REF }} para Windows 10 Mobile (ARM32, 1703+).
+
+            Baixe **${{ env.ASSET_NAME }}**. Instale com Developer Mode ligado
+            (Device Portal ou WinAppDeployCmd). O `.cer` é o certificado de teste.
+
+            Atualizado a cada build: este é sempre o mesmo release (`${{ env.RELEASE_TAG }}`).
+          files: |
+            appx/*.appx
+            appx/*.cer
