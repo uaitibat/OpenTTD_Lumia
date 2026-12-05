@@ -2,11 +2,13 @@ $ErrorActionPreference = "Stop"
 
 $vc = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat"
 if (-not (Test-Path $vc)) { throw "vcvarsall.bat não encontrado: $vc" }
+if (-not $env:GITHUB_ENV) { throw "GITHUB_ENV não definido" }
 
 # Ambiente UWP ARM32 (host x86 -> alvo arm), toolset v142 (único com ferramentas ARM)
-$raw = & cmd /c "`"$vc`" x86_arm uwp -vcvars_ver=14.29 && set" 2>&1
+$cmdLine = '"{0}" x86_arm uwp -vcvars_ver=14.29 && set' -f $vc
+$raw = & cmd /c $cmdLine 2>&1
 
-$keep = '^(PATH|INCLUDE|LIB|LIBPATH|VSINSTALLDIR|VCINSTALLDIR|VCToolsInstallDir|VSCMD_VER|VSCMD_ARG_TGT_ARCH|VSCMD_ARG_HOST_ARCH|WindowsSdkDir|WindowsSDKVersion|WindowsSdkVerBinPath|WindowsSDKLibVersion|UCRTSDKDIR|UniversalCRTSdkDir|UniversalCRTSdkDir_10|Platform|DevEnvDir|FrameworkDir|FrameworkVersion|LINK|LIBPATH)$'
+$keep = '^(PATH|INCLUDE|LIB|LIBPATH|VSINSTALLDIR|VCINSTALLDIR|VCToolsInstallDir|VSCMD_VER|VSCMD_ARG_TGT_ARCH|VSCMD_ARG_HOST_ARCH|WindowsSdkDir|WindowsSDKVersion|WindowsSdkVerBinPath|WindowsSDKLibVersion|UCRTSDKDIR|UniversalCRTSdkDir|UniversalCRTSdkDir_10|Platform|DevEnvDir|FrameworkDir|FrameworkVersion|LINK)$'
 
 $count = 0
 foreach ($line in $raw) {
