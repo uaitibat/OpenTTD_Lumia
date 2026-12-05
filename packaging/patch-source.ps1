@@ -7,6 +7,10 @@ $c = Get-Content $path -Raw
 $c = $c.Replace("        ws2_32`r`n        winmm`r`n        imm32`r`n", "        ws2_32`r`n")
 $c = $c.Replace("        ws2_32`n        winmm`n        imm32`n", "        ws2_32`n")
 
+# UWP usa o layout Unicode fallback; Uniscribe não faz parte do contrato WindowsStore.
+$c = $c.Replace("        -DWITH_UNISCRIBE`r`n", "")
+$c = $c.Replace("        -DWITH_UNISCRIBE`n", "")
+
 # Não injetar o manifesto desktop de DPI dentro do binário UWP.
 $c = $c.Replace("if(MSVC)`r`n    # Add DPI manifest", "if(MSVC AND NOT WINDOWS_STORE)`r`n    # Add DPI manifest")
 $c = $c.Replace("if(MSVC)`n    # Add DPI manifest", "if(MSVC AND NOT WINDOWS_STORE)`n    # Add DPI manifest")
