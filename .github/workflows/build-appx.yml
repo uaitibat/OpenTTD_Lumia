@@ -46,6 +46,7 @@ jobs:
       - name: Bootstrap vcpkg
         shell: pwsh
         run: |
+          Write-Host "::warning::MARKER bootstrap-start"
           . ./packaging/annotate.ps1
           $out = (git clone --depth 1 https://github.com/microsoft/vcpkg.git vcpkg 2>&1 | Out-String)
           Write-Host $out
@@ -60,6 +61,7 @@ jobs:
       - name: Configure (WindowsStore / ARM)
         shell: pwsh
         run: |
+          Write-Host "::warning::MARKER configure-start"
           . ./packaging/annotate.ps1
           $env:PATH += ";C:\Program Files (x86)\Microsoft Visual Studio\Installer"
           New-Item -ItemType Directory -Force build | Out-Null
