@@ -67,7 +67,10 @@ jobs:
           $out = ((Get-Content $log -ErrorAction SilentlyContinue) -join "`n")
           $tail = ($out -replace "`r",'' -replace "`n",' | ')
           if ($tail.Length -gt 1500) { $tail = $tail.Substring($tail.Length - 1500) }
-          Write-Host "::warning::MARKER host-exit=$LASTEXITCODE strgen=$(Test-Path (Join-Path $hostDir 'strgen.cmake'))"
+          $found = @(Get-ChildItem $hostDir -Filter strgen.exe -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+          Write-Host "::warning::MARKER host-exit=$LASTEXITCODE strgen=$(Test-Path (Join-Path $hostDir 'strgen.cmake')) exes=$($found -join ',')"
+          $dest = Join-Path $hostDir "src\strgen\strgen.exe"
+          foreach ($f in $found) { if ($f -ne $dest) { Copy-Item $f $dest -Force } }
           if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "::error::host-tools: $tail"; exit 1 }
           if (-not (Test-Path (Join-Path $hostDir 'strgen.cmake'))) { Write-Host "::error::host-tools sem strgen.cmake: $tail"; exit 1 }
 
