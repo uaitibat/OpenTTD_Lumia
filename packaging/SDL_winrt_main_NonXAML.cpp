@@ -7,6 +7,7 @@
  */
 #include <fstream>
 #include <string>
+#include <cstring>
 
 #include "SDL_main.h"
 #ifdef main
@@ -25,11 +26,26 @@ using namespace Windows::UI::Core;
 static void LogLine(const char *s)
 {
     try {
+        OutputDebugStringA(s);
+        OutputDebugStringA("\n");
+    } catch (...) {
+    }
+
+    try {
         auto folder = ApplicationData::Current->LocalFolder;
         std::wstring p(folder->Path->Data());
         p += L"\\openttd_lumia.log";
-        std::ofstream f(p.c_str(), std::ios::app);
-        f << s << std::endl;
+
+        HANDLE h = CreateFile2(p.c_str(), GENERIC_WRITE, FILE_SHARE_READ, OPEN_ALWAYS, nullptr);
+        if (h != INVALID_HANDLE_VALUE) {
+            SetFilePointer(h, 0, nullptr, FILE_END);
+            DWORD written = 0;
+            const char *line = s ? s : "";
+            WriteFile(h, line, (DWORD)std::strlen(line), &written, nullptr);
+            const char nl = '\n';
+            WriteFile(h, &nl, 1, &written, nullptr);
+            CloseHandle(h);
+        }
     } catch (...) {
     }
 }
