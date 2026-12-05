@@ -164,6 +164,25 @@ $fc = Get-Content $f -Raw
 $fc = $fc.Replace("CreateFile(OTTD2FS(filename.c_str()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr)", "CreateFile2(OTTD2FS(filename.c_str()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, nullptr)")
 Set-Content -Path $f -Value $fc -NoNewline
 
+# SHFileOperation (shell desktop) em ini.cpp
+$i = "openttd/src/ini.cpp"
+$ic = Get-Content $i -Raw
+$istub = @"
+#define SHFileOperation(p) ((int)0)
+#ifndef FOF_NOCONFIRMMKDIR
+#define FOF_NOCONFIRMMKDIR 0x0200
+#endif
+#ifndef FOF_NOERRORUI
+#define FOF_NOERRORUI 0x0400
+#endif
+#ifndef FOF_SILENT
+#define FOF_SILENT 0x0004
+#endif
+
+"@
+$ic = $ic.Replace("#include `"stdafx.h`"", "#include `"stdafx.h`"`n" + $istub)
+Set-Content -Path $i -Value $ic -NoNewline
+
 Write-Host "Patch aplicado. winmm/imm32 removidos: $(-not $c.Contains('        imm32'))"
 Write-Host "sound win32 fora: $($sc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "video desktop fora: $($vc.Contains('NOT WINDOWS_STORE'))"
