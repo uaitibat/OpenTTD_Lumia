@@ -68,14 +68,14 @@ jobs:
           New-Item -ItemType Directory -Force build | Out-Null
           cd build
           $out = (& $cmake ../openttd -G Ninja `
-            -DCMAKE_MAKE_PROGRAM=$ninja `
-            -DCMAKE_C_COMPILER=cl `
-            -DCMAKE_CXX_COMPILER=cl `
-            -DCMAKE_SYSTEM_NAME=WindowsStore `
-            -DCMAKE_SYSTEM_VERSION=10.0.19041.0 `
-            -DCMAKE_BUILD_TYPE=Release `
-            -DGRFCODEC_EXECUTABLE= `
-            -DNFORENUM_EXECUTABLE= 2>&1 | Out-String)
+            "-DCMAKE_MAKE_PROGRAM=$($ninja)" `
+            "-DCMAKE_C_COMPILER=cl" `
+            "-DCMAKE_CXX_COMPILER=cl" `
+            "-DCMAKE_SYSTEM_NAME=WindowsStore" `
+            "-DCMAKE_SYSTEM_VERSION=10.0.19041.0" `
+            "-DCMAKE_BUILD_TYPE=Release" `
+            "-DGRFCODEC_EXECUTABLE=" `
+            "-DNFORENUM_EXECUTABLE=" 2>&1 | Out-String)
           Write-Host "::warning::MARKER configure-done exit=$LASTEXITCODE len=$($out.Length)"
           Write-Host $out
           if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'cmake configure' $out }
