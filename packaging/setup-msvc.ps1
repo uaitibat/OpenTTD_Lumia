@@ -17,6 +17,7 @@ try {
     $tmp = $env:RUNNER_TEMP
     $bat = Join-Path $tmp "ottd_vcvars.bat"
     $out = Join-Path $tmp "ottd_env.txt"
+    $log = Join-Path $tmp "ottd_vcvars.log"
 
     $combos = @(
         'x86_arm uwp -vcvars_ver=14.29',
@@ -35,7 +36,7 @@ try {
     foreach ($c in $combos) {
         $lines = @(
             '@echo off'
-            ('call "{0}" {1}' -f $vc, $c)
+            ('call "{0}" {1} > "{2}" 2>&1' -f $vc, $c, $log)
             ('set > "{0}"' -f $out)
         )
         ($lines -join "`r`n") + "`r`n" | Set-Content -Path $bat -Encoding ASCII -NoNewline
@@ -46,6 +47,8 @@ try {
         $tried += "$c=$hasInclude"
         if ($hasInclude) { $chosen = $c; $raw = $candidate; break }
     }
+    $logLines = (Get-Content $log -ErrorAction SilentlyContinue | Select-Object -First 6) -join ' | '
+    Write-Host "::warning::setup-msvc: log=$logLines"
     Write-Host "::warning::setup-msvc: testados=$($tried -join ' | ') escolhido=$chosen"
     if (-not $chosen) { Fail "nenhuma combinacao vcvarsall definiu INCLUDE" }
 
