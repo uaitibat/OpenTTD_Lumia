@@ -49,24 +49,23 @@ jobs:
           $out = (./vcpkg/bootstrap-vcpkg.bat -disableMetrics 2>&1 | Out-String)
           Write-Host $out
           if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'vcpkg bootstrap' $out }
-
-      - name: Use our vcpkg manifest
-        shell: pwsh
-        run: Copy-Item vcpkg.json openttd/vcpkg.json -Force
+          $out = (./vcpkg/vcpkg.exe install zlib:arm-uwp liblzma:arm-uwp libpng:arm-uwp lzo:arm-uwp 2>&1 | Out-String)
+          Write-Host $out
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'vcpkg install' $out }
 
       - name: Configure (WindowsStore / ARM)
         shell: pwsh
         run: |
           . ./packaging/annotate.ps1
+          $env:PATH += ";C:\Program Files (x86)\Microsoft Visual Studio\Installer"
           New-Item -ItemType Directory -Force build | Out-Null
           cd build
           $out = (cmake ../openttd -G "Visual Studio 17 2022" -A ARM -T v142 `
             -DCMAKE_TOOLCHAIN_FILE="$env:GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=arm-uwp `
             -DCMAKE_SYSTEM_NAME=WindowsStore `
-            -DCMAKE_SYSTEM_VERSION=10.0 `
+            -DCMAKE_SYSTEM_VERSION=10.0.19041.0 `
             -DCMAKE_BUILD_TYPE=Release `
-            -DVCPKG_MANIFEST_MODE=ON `
             -DGRFCODEC_EXECUTABLE= `
             -DNFORENUM_EXECUTABLE= 2>&1 | Out-String)
           Write-Host $out
