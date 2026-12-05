@@ -143,7 +143,7 @@ jobs:
             "-DCMAKE_SYSTEM_VERSION=10.0.19041.0" `
             "-DCMAKE_BUILD_TYPE=Release" `
             "-DHOST_BINARY_DIR=$($env:GITHUB_WORKSPACE)\host-build" `
-            "-DSDL2_DIR=$($env:GITHUB_WORKSPACE)\sdl2-install\lib\cmake\SDL2" `
+            "-DSDL2_DIR=$($env:GITHUB_WORKSPACE)\sdl2-install\cmake" `
             "-DGRFCODEC_EXECUTABLE=" `
             "-DNFORENUM_EXECUTABLE=" 2>&1 | Out-String)
           Write-Host "::warning::MARKER configure-done exit=$LASTEXITCODE len=$($out.Length)"
