@@ -114,6 +114,8 @@ jobs:
           $out = (& $cmake --install . --prefix "$env:GITHUB_WORKSPACE\sdl2-install" 2>&1 | Out-String)
           Write-Host $out
           if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'sdl2 install' $out }
+          $cfg = @(Get-ChildItem "$env:GITHUB_WORKSPACE\sdl2-install" -Filter SDL2Config.cmake -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.DirectoryName })
+          Write-Host "::warning::MARKER sdl2-config-path=$($cfg -join ',')"
 
       - name: Configure (WindowsStore / ARM)
         shell: pwsh
