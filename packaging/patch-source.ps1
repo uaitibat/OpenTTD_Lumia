@@ -19,6 +19,10 @@ $old = "if(WIN32)`n    add_definitions(`n        -DUNICODE"
 $new = "if(WIN32)`n    if(WINDOWS_STORE)`n        add_definitions(-DWINAPI_FAMILY=WINAPI_FAMILY_APP -D_WIN32_WINNT=0x0A00)`n    endif()`n    add_definitions(`n        -DUNICODE"
 $c = $c.Replace($old, $new)
 
+# Uniscribe (usp10) não está disponível no UWP
+$c = $c.Replace("        -DWITH_UNISCRIBE`n", "")
+$c = $c.Replace("        -DWITH_UNISCRIBE`r`n", "")
+
 Set-Content -Path $path -Value $c -NoNewline
 
 # stdafx.h: forçar APIs Windows 10 (evita group_filter incompleto no ws2tcpip.h UWP)
