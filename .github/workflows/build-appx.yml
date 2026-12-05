@@ -31,9 +31,10 @@ jobs:
       - name: Patch source for UWP
         shell: pwsh
         run: |
+          . ./packaging/annotate.ps1
           $out = (./packaging/patch-source.ps1 2>&1 | Out-String)
           Write-Host $out
-          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "::error::patch: $out"; exit 1 }
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'patch' $out }
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v3
@@ -41,12 +42,13 @@ jobs:
       - name: Bootstrap vcpkg
         shell: pwsh
         run: |
+          . ./packaging/annotate.ps1
           $out = (git clone --depth 1 https://github.com/microsoft/vcpkg.git vcpkg 2>&1 | Out-String)
           Write-Host $out
-          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "::error::vcpkg clone: $out"; exit 1 }
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'vcpkg clone' $out }
           $out = (./vcpkg/bootstrap-vcpkg.bat -disableMetrics 2>&1 | Out-String)
           Write-Host $out
-          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "::error::vcpkg bootstrap: $out"; exit 1 }
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'vcpkg bootstrap' $out }
 
       - name: Use our vcpkg manifest
         shell: pwsh
@@ -55,6 +57,7 @@ jobs:
       - name: Configure (WindowsStore / ARM)
         shell: pwsh
         run: |
+          . ./packaging/annotate.ps1
           New-Item -ItemType Directory -Force build | Out-Null
           cd build
           $out = (cmake ../openttd -G "Visual Studio 17 2022" -A ARM -T v142 `
@@ -67,28 +70,31 @@ jobs:
             -DGRFCODEC_EXECUTABLE= `
             -DNFORENUM_EXECUTABLE= 2>&1 | Out-String)
           Write-Host $out
-          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "::error::cmake configure: $out"; exit 1 }
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'cmake configure' $out }
 
       - name: Build
         shell: pwsh
         run: |
+          . ./packaging/annotate.ps1
           $out = (cmake --build build --config Release 2>&1 | Out-String)
           Write-Host $out
-          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "::error::cmake build: $out"; exit 1 }
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'cmake build' $out }
 
       - name: Generate store assets
         shell: pwsh
         run: |
+          . ./packaging/annotate.ps1
           $out = (./packaging/make-assets.ps1 2>&1 | Out-String)
           Write-Host $out
-          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "::error::assets: $out"; exit 1 }
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'assets' $out }
 
       - name: Pack + sign APPX
         shell: pwsh
         run: |
+          . ./packaging/annotate.ps1
           $out = (./packaging/make-appx.ps1 2>&1 | Out-String)
           Write-Host $out
-          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "::error::appx: $out"; exit 1 }
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'appx' $out }
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
