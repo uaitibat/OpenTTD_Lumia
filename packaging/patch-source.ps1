@@ -42,7 +42,6 @@ if(WINDOWS_STORE)
     target_sources(openttd PRIVATE "`${_ottd_sdlmain}")
     set_source_files_properties("`${_ottd_sdlmain}" PROPERTIES COMPILE_FLAGS "/ZW")
     target_link_libraries(openttd runtimeobject)
-    target_link_options(openttd PRIVATE "/WHOLEARCHIVE")
 endif()
 
 "@
