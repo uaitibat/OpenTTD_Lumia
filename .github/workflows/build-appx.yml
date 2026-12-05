@@ -31,6 +31,7 @@ jobs:
       - name: Patch source for UWP
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
           . ./packaging/annotate.ps1
           $out = (./packaging/patch-source.ps1 2>&1 | Out-String)
           Write-Host $out
@@ -46,6 +47,7 @@ jobs:
       - name: Bootstrap vcpkg
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
           Write-Host "::warning::MARKER bootstrap-start"
           . ./packaging/annotate.ps1
           $out = (git clone --depth 1 https://github.com/microsoft/vcpkg.git vcpkg 2>&1 | Out-String)
@@ -61,6 +63,7 @@ jobs:
       - name: Configure (WindowsStore / ARM)
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
           Write-Host "::warning::MARKER configure-start"
           . ./packaging/annotate.ps1
           $env:PATH += ";C:\Program Files (x86)\Microsoft Visual Studio\Installer"
@@ -80,6 +83,7 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
           . ./packaging/annotate.ps1
           $out = (cmake --build build --config Release 2>&1 | Out-String)
           Write-Host $out
@@ -88,6 +92,7 @@ jobs:
       - name: Generate store assets
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
           . ./packaging/annotate.ps1
           $out = (./packaging/make-assets.ps1 2>&1 | Out-String)
           Write-Host $out
@@ -96,6 +101,7 @@ jobs:
       - name: Pack + sign APPX
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
           . ./packaging/annotate.ps1
           $out = (./packaging/make-appx.ps1 2>&1 | Out-String)
           Write-Host $out
