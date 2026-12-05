@@ -120,6 +120,9 @@ jobs:
           $ErrorActionPreference = 'Continue'
           . ./packaging/annotate.ps1
           $out = (cmake --build build --config Release 2>&1 | Out-String)
+          $bt = ($out -replace "`r",'' -replace "`n",' | ')
+          if ($bt.Length -gt 1500) { $bt = $bt.Substring($bt.Length - 1500) }
+          Write-Host "::warning::MARKER build-exit=$LASTEXITCODE len=$($out.Length) tail=$bt"
           Write-Host $out
           if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'cmake build' $out }
 
