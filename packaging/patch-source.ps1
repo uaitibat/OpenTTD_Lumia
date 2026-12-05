@@ -50,6 +50,55 @@ $stub = @"
 #define GetClipboardData(u) ((HANDLE)nullptr)
 #define OpenClipboard(h) ((BOOL)TRUE)
 #define CloseClipboard() ((BOOL)TRUE)
+#define IsClipboardFormatAvailable(f) (FALSE)
+#define GlobalLock(h) ((LPVOID)nullptr)
+#define GlobalUnlock(h) ((BOOL)FALSE)
+#define SHGetFolderPath(h, c, t, f, p) ((HRESULT)E_FAIL)
+#define ShellExecute(h, o, f, p, d, c) ((HINSTANCE)nullptr)
+#define MessageBox(h, t, c, fl) ((int)0)
+#define GetActiveWindow() ((HWND)nullptr)
+#define ShowCursor(b) ((int)0)
+#define LoadLibrary(n) ((HMODULE)nullptr)
+#define GetProcAddress(m, n) ((FARPROC)nullptr)
+#define GetCommandLine() (L"")
+#define GetTickCount() ((DWORD)0)
+#define GetCurrentDirectory(n, p) ((DWORD)0)
+#define SetErrorMode(m) ((UINT)0)
+#define GetFileAttributes(p) (INVALID_FILE_ATTRIBUTES)
+#define FindFirstFile(p, d) (INVALID_HANDLE_VALUE)
+#define FindNextFile(h, d) (FALSE)
+#define FindClose(h) ((BOOL)TRUE)
+#define GetDiskFreeSpaceEx(p, a, b, c) (FALSE)
+#define GetLogicalDriveStrings(n, p) ((DWORD)0)
+#define AllocConsole() (FALSE)
+#define FreeConsole() (FALSE)
+#define GetStdHandle(n) ((HANDLE)nullptr)
+#define GetUserDefaultUILanguage() ((LANGID)0)
+#define GetLocaleInfoA(l, c, b, n) ((int)0)
+#define CompareString(l, f, s1, n1, s2, n2) ((int)0)
+#define ExitProcess(c) ((void)0)
+#define DialogBox(i, t, h, f) ((INT_PTR)0)
+#define SetDlgItemText(h, i, s) ((BOOL)FALSE)
+#define SendDlgItemMessage(h, i, m, w, l) ((LRESULT)0)
+#define GetStockObject(o) ((HGDIOBJ)nullptr)
+#define ReleaseCapture() ((BOOL)FALSE)
+#define timeBeginPeriod(p) ((MMRESULT)0)
+#define timeEndPeriod(p) ((MMRESULT)0)
+#define GetModuleFileName(m, p, n) ((DWORD)0)
+#define GetFullPathName(p, n, b, f) ((DWORD)0)
+#define RaiseException(c, f, n, a) ((void)0)
+#ifndef CSIDL_PERSONAL
+#define CSIDL_PERSONAL 5
+#endif
+#ifndef CSIDL_COMMON_DOCUMENTS
+#define CSIDL_COMMON_DOCUMENTS 0x002e
+#endif
+#ifndef SHGFP_TYPE_CURRENT
+#define SHGFP_TYPE_CURRENT 0
+#endif
+#ifndef CF_UNICODETEXT
+#define CF_UNICODETEXT 13
+#endif
 
 "@
 $wc = $wc.Replace("#include <windows.h>`n", "#include <windows.h>`n" + $stub)
