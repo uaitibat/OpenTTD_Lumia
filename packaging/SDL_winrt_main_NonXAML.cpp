@@ -17,36 +17,71 @@
 #include <windows.h>
 #include <wrl.h>
 #include <roapi.h>
+#include <appmodel.h>
 
 using namespace Windows::ApplicationModel::Core;
 using namespace Windows::Foundation;
 using namespace Windows::Storage;
 using namespace Windows::UI::Core;
 
+static bool AppendLogFile(const std::wstring &path, const char *s)
+{
+    HANDLE h = CreateFile2(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, OPEN_ALWAYS, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+
+    DWORD written = 0;
+    const char *line = s ? s : "";
+    BOOL ok = WriteFile(h, line, (DWORD)std::strlen(line), &written, nullptr);
+    const char nl = '\n';
+    if (ok) ok = WriteFile(h, &nl, 1, &written, nullptr);
+    CloseHandle(h);
+    return ok != FALSE;
+}
+
+/* Fallback que não depende da ativação de Windows::Storage. */
+static bool BootstrapLogLine(const char *s)
+{
+    UINT32 familyLength = 0;
+    LONG rc = GetCurrentPackageFamilyName(&familyLength, nullptr);
+    if (rc != ERROR_INSUFFICIENT_BUFFER || familyLength == 0) return false;
+
+    std::wstring family(familyLength, L'\0');
+    rc = GetCurrentPackageFamilyName(&familyLength, &family[0]);
+    if (rc != ERROR_SUCCESS) return false;
+    family.resize(familyLength - 1);
+
+    DWORD localLength = GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
+    if (localLength == 0) return false;
+    std::wstring local(localLength, L'\0');
+    DWORD copied = GetEnvironmentVariableW(L"LOCALAPPDATA", &local[0], localLength);
+    if (copied == 0 || copied >= localLength) return false;
+    local.resize(copied);
+
+    std::wstring path = local + L"\\Packages\\" + family + L"\\LocalState\\openttd_lumia.log";
+    return AppendLogFile(path, s);
+}
+
 static void LogLine(const char *s)
 {
-    try {
-        OutputDebugStringA(s);
-        OutputDebugStringA("\n");
-    } catch (...) {
-    }
+    OutputDebugStringA(s ? s : "");
+    OutputDebugStringA("\n");
 
     try {
         auto folder = ApplicationData::Current->LocalFolder;
-        std::wstring p(folder->Path->Data());
-        p += L"\\openttd_lumia.log";
-
-        HANDLE h = CreateFile2(p.c_str(), GENERIC_WRITE, FILE_SHARE_READ, OPEN_ALWAYS, nullptr);
-        if (h != INVALID_HANDLE_VALUE) {
-            SetFilePointer(h, 0, nullptr, FILE_END);
-            DWORD written = 0;
-            const char *line = s ? s : "";
-            WriteFile(h, line, (DWORD)std::strlen(line), &written, nullptr);
-            const char nl = '\n';
-            WriteFile(h, &nl, 1, &written, nullptr);
-            CloseHandle(h);
+        std::wstring path(folder->Path->Data());
+        path += L"\\openttd_lumia.log";
+        if (!AppendLogFile(path, s)) {
+            OutputDebugStringA("LogLine: LocalState write failed; trying package path fallback\n");
+            BootstrapLogLine(s);
         }
+    } catch (Platform::Exception ^e) {
+        OutputDebugStringA("LogLine: ApplicationData activation failed: ");
+        OutputDebugStringW(e->Message->Data());
+        OutputDebugStringA("\n");
+        BootstrapLogLine(s);
     } catch (...) {
+        OutputDebugStringA("LogLine: unexpected native exception\n");
+        BootstrapLogLine(s);
     }
 }
 
@@ -119,17 +154,26 @@ public:
 int main(Platform::Array<Platform::String^>^ args)
 {
     (void)args;
+    LogLine("main entered");
 
-    /* LogLine usa ApplicationData::Current e precisa do WinRT inicializado. */
+    /* App UWP não-XAML: inicializar WinRT e iniciar o app. */
     HRESULT hr = Windows::Foundation::Initialize(RO_INIT_MULTITHREADED);
     if (FAILED(hr)) {
-        OutputDebugStringA("WinRT initialization failed\n");
+        LogLine("WinRT initialization failed");
         return static_cast<int>(hr);
     }
-    LogLine("main start");
+    LogLine("WinRT initialized; entering CoreApplication::Run");
 
-    /* App UWP não-XAML: iniciar Windows Runtime e rodar o app. */
-    CoreApplication::Run(ref new OpenTTD::App());
+    try {
+        CoreApplication::Run(ref new OpenTTD::App());
+    } catch (Platform::Exception ^e) {
+        LogLine("CoreApplication::Run threw a Platform::Exception");
+        OutputDebugStringW(e->Message->Data());
+        return static_cast<int>(e->HResult);
+    } catch (...) {
+        LogLine("CoreApplication::Run threw an unknown native exception");
+        return -1;
+    }
 
     LogLine("main end");
     return 0;
