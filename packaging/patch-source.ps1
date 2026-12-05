@@ -197,7 +197,7 @@ struct SHFILEOPSTRUCTW_OTTD {
 #endif
 
 "@
-$ic = $ic.Replace("#include `"stdafx.h`"", "#include `"stdafx.h`"`n" + $istub)
+$ic = $ic.Replace("# include <shellapi.h>", "# include <shellapi.h>`n" + $istub)
 Set-Content -Path $i -Value $ic -NoNewline
 
 Write-Host "Patch aplicado. winmm/imm32 removidos: $(-not $c.Contains('        imm32'))"
