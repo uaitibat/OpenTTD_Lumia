@@ -17,6 +17,13 @@
 #pragma comment(lib, "runtimeobject.lib")
 #endif
 
+extern "C" int openttd_main(int argc, char *argv[]);
+
+extern "C" int SDL_main(int argc, char *argv[])
+{
+    return openttd_main(argc, argv);
+}
+
 int CALLBACK WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
     return SDL_WinRTRunApp(SDL_main, NULL);

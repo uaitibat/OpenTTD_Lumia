@@ -234,6 +234,24 @@ struct SHFILEOPSTRUCTW_OTTD {
 $ic = $ic.Replace("# include <shellapi.h>", "# include <shellapi.h>`n" + $istub)
 Set-Content -Path $i -Value $ic -NoNewline
 
+# Stubs dos símbolos que ficaram órfãos ao excluir crashlog/font/win32 no UWP
+$stubSrc = @'
+#include "../../stdafx.h"
+#include "../../crashlog.h"
+#include "../../fontcache.h"
+
+bool _window_maximize = false;
+
+void CrashLog::InitialiseCrashLog() {}
+void CrashLog::InitThread() {}
+void LoadWin32Font(FontSize) {}
+bool SetFallbackFont(FreeTypeSettings *, const char *, int, MissingGlyphSearcher *) { return false; }
+'@
+Set-Content -Path "openttd/src/os/windows/uwp_stubs.cpp" -Value $stubSrc -NoNewline
+$oc = $oc.Replace("    win32.cpp`n    win32.h", "    win32.cpp`n    win32.h`n    uwp_stubs.cpp")
+$oc = $oc.Replace("    win32.cpp`r`n    win32.h", "    win32.cpp`r`n    win32.h`r`n    uwp_stubs.cpp")
+Set-Content -Path $o -Value $oc -NoNewline
+
 Write-Host "Patch aplicado. winmm/imm32 removidos: $(-not $c.Contains('        imm32'))"
 Write-Host "sound win32 fora: $($sc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "video desktop fora: $($vc.Contains('NOT WINDOWS_STORE'))"
