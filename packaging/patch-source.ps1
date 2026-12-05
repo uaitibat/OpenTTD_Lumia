@@ -240,6 +240,7 @@ $stubSrc = @'
 #include "../../crashlog.h"
 #include "../../fontcache.h"
 
+class MissingGlyphSearcher;
 bool _window_maximize = false;
 
 void CrashLog::InitialiseCrashLog() {}
