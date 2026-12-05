@@ -82,8 +82,8 @@ $stub = @"
 #define SendDlgItemMessage(h, i, m, w, l) ((LRESULT)0)
 #define GetStockObject(o) ((HGDIOBJ)nullptr)
 #define ReleaseCapture() ((BOOL)FALSE)
-#define timeBeginPeriod(p) ((MMRESULT)0)
-#define timeEndPeriod(p) ((MMRESULT)0)
+#define timeBeginPeriod(p) ((UINT)0)
+#define timeEndPeriod(p) ((UINT)0)
 #define GetModuleFileName(m, p, n) ((DWORD)0)
 #define GetFullPathName(p, n, b, f) ((DWORD)0)
 #define RaiseException(c, f, n, a) ((void)0)
@@ -105,7 +105,43 @@ $wc = $wc.Replace("#include <windows.h>`n", "#include <windows.h>`n" + $stub)
 $wc = $wc.Replace("#include <windows.h>`r`n", "#include <windows.h>`r`n" + $stub)
 Set-Content -Path $w -Value $wc -NoNewline
 
+# string_uniscribe.cpp fora do build UWP (usp10 indisponível)
+$o = "openttd/src/os/windows/CMakeLists.txt"
+$oc = Get-Content $o -Raw
+$oldBlock = @"
+add_files(
+    crashlog_win.cpp
+    font_win32.cpp
+    font_win32.h
+    string_uniscribe.cpp
+    string_uniscribe.h
+    win32.cpp
+    win32.h
+    CONDITION WIN32
+)
+"@
+$newBlock = @"
+add_files(
+    crashlog_win.cpp
+    font_win32.cpp
+    font_win32.h
+    win32.cpp
+    win32.h
+    CONDITION WIN32
+)
+
+add_files(
+    string_uniscribe.cpp
+    string_uniscribe.h
+    CONDITION WIN32 AND NOT WINDOWS_STORE
+)
+"@
+$oc = $oc.Replace($oldBlock, $newBlock)
+$oc = $oc.Replace($oldBlock.Replace("`n", "`r`n"), $newBlock.Replace("`n", "`r`n"))
+Set-Content -Path $o -Value $oc -NoNewline
+
 Write-Host "Patch aplicado. winmm/imm32 removidos: $(-not $c.Contains('        imm32'))"
+Write-Host "uniscribe fora: $($oc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "stubs UWP em win32.cpp: $($wc.Contains('WINDOWS_STORE'))"
 Write-Host "dmusic desabilitado: $($mc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "stdafx.h NTDDI_WIN10: $($s.Contains('NTDDI_WIN10'))"
