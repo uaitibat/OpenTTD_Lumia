@@ -30,7 +30,10 @@ jobs:
 
       - name: Patch source for UWP
         shell: pwsh
-        run: ./packaging/patch-source.ps1
+        run: |
+          $out = (./packaging/patch-source.ps1 2>&1 | Out-String)
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::patch: $out"; exit 1 }
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v3
@@ -38,8 +41,12 @@ jobs:
       - name: Bootstrap vcpkg
         shell: pwsh
         run: |
-          git clone --depth 1 https://github.com/microsoft/vcpkg.git vcpkg
-          ./vcpkg/bootstrap-vcpkg.bat -disableMetrics
+          $out = (git clone --depth 1 https://github.com/microsoft/vcpkg.git vcpkg 2>&1 | Out-String)
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::vcpkg clone: $out"; exit 1 }
+          $out = (./vcpkg/bootstrap-vcpkg.bat -disableMetrics 2>&1 | Out-String)
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::vcpkg bootstrap: $out"; exit 1 }
 
       - name: Use our vcpkg manifest
         shell: pwsh
@@ -50,7 +57,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force build | Out-Null
           cd build
-          cmake ../openttd -G "Visual Studio 17 2022" -A ARM -T v142 `
+          $out = (cmake ../openttd -G "Visual Studio 17 2022" -A ARM -T v142 `
             -DCMAKE_TOOLCHAIN_FILE="$env:GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=arm-uwp `
             -DCMAKE_SYSTEM_NAME=WindowsStore `
@@ -58,19 +65,30 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release `
             -DVCPKG_MANIFEST_MODE=ON `
             -DGRFCODEC_EXECUTABLE= `
-            -DNFORENUM_EXECUTABLE=
+            -DNFORENUM_EXECUTABLE= 2>&1 | Out-String)
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::cmake configure: $out"; exit 1 }
 
       - name: Build
         shell: pwsh
-        run: cmake --build build --config Release
+        run: |
+          $out = (cmake --build build --config Release 2>&1 | Out-String)
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::cmake build: $out"; exit 1 }
 
       - name: Generate store assets
         shell: pwsh
-        run: ./packaging/make-assets.ps1
+        run: |
+          $out = (./packaging/make-assets.ps1 2>&1 | Out-String)
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::assets: $out"; exit 1 }
 
       - name: Pack + sign APPX
         shell: pwsh
-        run: ./packaging/make-appx.ps1
+        run: |
+          $out = (./packaging/make-appx.ps1 2>&1 | Out-String)
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::appx: $out"; exit 1 }
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
