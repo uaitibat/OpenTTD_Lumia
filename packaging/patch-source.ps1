@@ -123,14 +123,14 @@ add_files(
 $newBlock = @"
 add_files(
     crashlog_win.cpp
-    font_win32.cpp
-    font_win32.h
     win32.cpp
     win32.h
     CONDITION WIN32
 )
 
 add_files(
+    font_win32.cpp
+    font_win32.h
     string_uniscribe.cpp
     string_uniscribe.h
     CONDITION WIN32 AND NOT WINDOWS_STORE
