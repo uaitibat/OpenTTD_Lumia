@@ -223,6 +223,7 @@ $stubSrc = @'
 
 class MissingGlyphSearcher;
 bool _window_maximize = false;
+bool _dedicated_forks = false;
 
 void CrashLog::InitialiseCrashLog() {}
 void CrashLog::InitThread() {}
