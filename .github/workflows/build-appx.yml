@@ -43,7 +43,33 @@ jobs:
 
       - name: Build host tools (strgen)
         shell: pwsh
-        run: ./packaging/build-host-tools.ps1
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Write-Host "::warning::MARKER host-start"
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsDir = (& $vswhere -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1).Trim()
+          $vc = Join-Path $vsDir "VC\Auxiliary\Build\vcvarsall.bat"
+          Write-Host "::warning::MARKER host-vc=$vc"
+          $root = $env:GITHUB_WORKSPACE
+          $hostDir = Join-Path $root "host-build"
+          New-Item -ItemType Directory -Force $hostDir | Out-Null
+          $bat = Join-Path $env:RUNNER_TEMP "ottd_host_tools.bat"
+          $log = Join-Path $env:RUNNER_TEMP "ottd_host_tools.log"
+          $lines = @(
+            '@echo off'
+            ('call "{0}" x64' -f $vc)
+            ('cd /d "{0}"' -f $hostDir)
+            ('cmake "{0}\openttd" -G Ninja -DOPTION_TOOLS_ONLY=ON -DCMAKE_BUILD_TYPE=Release > "{1}" 2>&1' -f $root, $log)
+            ('cmake --build . --config Release >> "{1}" 2>&1' -f $log)
+          )
+          ($lines -join "`r`n") + "`r`n" | Set-Content -Path $bat -Encoding ASCII -NoNewline
+          & cmd /c $bat | Out-Null
+          $out = ((Get-Content $log -ErrorAction SilentlyContinue) -join "`n")
+          $tail = ($out -replace "`r",'' -replace "`n",' | ')
+          if ($tail.Length -gt 1500) { $tail = $tail.Substring($tail.Length - 1500) }
+          Write-Host "::warning::MARKER host-exit=$LASTEXITCODE strgen=$(Test-Path (Join-Path $hostDir 'strgen.cmake'))"
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "::error::host-tools: $tail"; exit 1 }
+          if (-not (Test-Path (Join-Path $hostDir 'strgen.cmake'))) { Write-Host "::error::host-tools sem strgen.cmake: $tail"; exit 1 }
 
       - name: Setup MSVC env (ARM + UWP)
         shell: pwsh
