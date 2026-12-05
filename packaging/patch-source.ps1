@@ -169,6 +169,23 @@ $i = "openttd/src/ini.cpp"
 $ic = Get-Content $i -Raw
 $istub = @"
 #define SHFileOperation(p) ((int)0)
+struct SHFILEOPSTRUCTW_OTTD {
+    HWND hwnd;
+    UINT wFunc;
+    LPCWSTR pFrom;
+    LPCWSTR pTo;
+    WORD fFlags;
+    BOOL fAnyOperationsAborted;
+    LPVOID hNameMappings;
+    LPCWSTR lpszProgressTitle;
+};
+#define SHFILEOPSTRUCT SHFILEOPSTRUCTW_OTTD
+#ifndef FO_MOVE
+#define FO_MOVE 0x0001
+#endif
+#ifndef FOF_NOCONFIRMATION
+#define FOF_NOCONFIRMATION 0x0010
+#endif
 #ifndef FOF_NOCONFIRMMKDIR
 #define FOF_NOCONFIRMMKDIR 0x0200
 #endif
