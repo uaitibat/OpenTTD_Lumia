@@ -35,7 +35,7 @@ jobs:
       - name: Setup MSVC (ARM + UWP)
         uses: step-security/msvc-dev-cmd@v1
         with:
-          arch: arm
+          arch: x86_arm
           uwp: true
 
       - name: Bootstrap vcpkg
