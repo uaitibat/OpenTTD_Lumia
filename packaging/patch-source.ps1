@@ -328,3 +328,30 @@ add_files(
 )
 '@
 Set-Content -Path "openttd/src/os/windows/CMakeLists.txt" -Value $uwpWindowsCmake -NoNewline
+
+
+# Registra a seleção de driver e a inicialização da janela SDL.
+$nl = [Environment]::NewLine
+$drv = "openttd/src/driver.cpp"
+$dc = Get-Content $drv -Raw
+$dc = $dc.Replace("if (GetDrivers().size() == 0) return false;", 'OpenTTD_UWP_Log("SelectDriverImpl entered");' + $nl + 'if (GetDrivers().size() == 0) { OpenTTD_UWP_Log("no registered drivers"); return false; }')
+$dc = $dc.Replace("Driver *newd = d->CreateInstance();", 'OpenTTD_UWP_Log("driver CreateInstance begin");' + $nl + 'Driver *newd = d->CreateInstance();' + $nl + 'OpenTTD_UWP_Log("driver CreateInstance returned");')
+$dc = $dc.Replace("const char *err = newd->Start({});", 'OpenTTD_UWP_Log("driver Start begin");' + $nl + 'const char *err = newd->Start({});' + $nl + 'OpenTTD_UWP_Log("driver Start returned");' + $nl + 'if (err != nullptr) OpenTTD_UWP_Log(err);')
+$dc = $dc.Replace('usererror("Couldn''t find any suitable %s driver", GetDriverTypeName(type));', 'OpenTTD_UWP_Log("no suitable driver; usererror follows");' + $nl + 'usererror("Couldn''t find any suitable %s driver", GetDriverTypeName(type));')
+$dc = $dc.Replace('usererror("No such %s driver: %s\n", GetDriverTypeName(type), dname.c_str());', 'OpenTTD_UWP_Log("requested driver name was not found; usererror follows");' + $nl + 'usererror("No such %s driver: %s\n", GetDriverTypeName(type), dname.c_str());')
+Set-Content -Path $drv -Value $dc -NoNewline
+
+$sv = "openttd/src/video/sdl2_v.cpp"
+$sc = Get-Content $sv -Raw
+$sc = $sc.Replace('#include "../safeguards.h"', '#include "../safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$sc = $sc.Replace("static const char *InitializeSDL()", 'static const char *InitializeSDL()')
+$sc = $sc.Replace("if (SDL_InitSubSystem(SDL_INIT_VIDEO) < 0) return SDL_GetError();", 'OpenTTD_UWP_Log("SDL_InitSubSystem video begin");' + $nl + 'int init_result = SDL_InitSubSystem(SDL_INIT_VIDEO);' + $nl + 'OpenTTD_UWP_Log("SDL_InitSubSystem video returned");' + $nl + 'if (init_result < 0) { OpenTTD_UWP_Log(SDL_GetError()); return SDL_GetError(); }')
+$sc = $sc.Replace("const char *VideoDriver_SDL_Base::Start(const StringList &param)", 'const char *VideoDriver_SDL_Base::Start(const StringList &param)')
+$sc = $sc.Replace("const char *error = this->Initialize();", 'OpenTTD_UWP_Log("SDL video Initialize begin");' + $nl + 'const char *error = this->Initialize();' + $nl + 'OpenTTD_UWP_Log("SDL video Initialize returned");' + $nl + 'if (error != nullptr) OpenTTD_UWP_Log(error);')
+$sc = $sc.Replace("this->startup_display = FindStartupDisplay(GetDriverParamInt(param, \"display\", -1));", 'OpenTTD_UWP_Log("SDL FindStartupDisplay begin");' + $nl + 'this->startup_display = FindStartupDisplay(GetDriverParamInt(param, "display", -1));' + $nl + 'OpenTTD_UWP_Log("SDL FindStartupDisplay returned");')
+$sc = $sc.Replace("if (!CreateMainSurface(_cur_resolution.width, _cur_resolution.height, false)) {", 'OpenTTD_UWP_Log("SDL CreateMainSurface begin");' + $nl + 'if (!CreateMainSurface(_cur_resolution.width, _cur_resolution.height, false)) {')
+$sc = $sc.Replace("const char *dname = SDL_GetCurrentVideoDriver();", 'OpenTTD_UWP_Log("SDL CreateMainSurface succeeded");' + $nl + 'const char *dname = SDL_GetCurrentVideoDriver();')
+$sc = $sc.Replace("this->sdl_window = SDL_CreateWindow(", 'OpenTTD_UWP_Log("SDL_CreateWindow begin");' + $nl + 'this->sdl_window = SDL_CreateWindow(')
+$sc = $sc.Replace("if (this->sdl_window == nullptr) {", 'if (this->sdl_window == nullptr) {' + $nl + '        OpenTTD_UWP_Log("SDL_CreateWindow failed");' + $nl + '        OpenTTD_UWP_Log(SDL_GetError());')
+$sc = $sc.Replace("std::string icon_path = FioFindFullPath(BASESET_DIR, \"openttd.32.bmp\");", 'OpenTTD_UWP_Log("SDL_CreateWindow succeeded");' + $nl + 'std::string icon_path = FioFindFullPath(BASESET_DIR, "openttd.32.bmp");')
+Set-Content -Path $sv -Value $sc -NoNewline
