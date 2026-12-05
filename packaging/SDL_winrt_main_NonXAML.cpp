@@ -86,6 +86,7 @@ public:
 
         static char progName[] = "openttd.exe";
         char *argv[] = { progName, nullptr };
+        SDL_SetMainReady();
         SDL_main(1, argv);
 
         LogLine("OpenTTD::App::Run finished");
@@ -98,6 +99,7 @@ public:
 
 } // namespace OpenTTD
 
+[Platform::MTAThread]
 int main(Platform::Array<Platform::String^>^ args)
 {
     (void)args;
