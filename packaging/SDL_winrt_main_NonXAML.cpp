@@ -17,7 +17,7 @@
 #pragma comment(lib, "runtimeobject.lib")
 #endif
 
-extern "C" int openttd_main(int argc, char *argv[]);
+extern "C" int openttd_main(int argc, char * const argv[]);
 
 extern "C" int SDL_main(int argc, char *argv[])
 {
