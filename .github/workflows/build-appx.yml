@@ -10,7 +10,7 @@ permissions:
 
 env:
   OTTD_REF: 1.11.2
-  APP_VERSION: 1.11.2.1
+  APP_VERSION: 1.11.2.2
   RELEASE_TAG: lumia-latest
   ASSET_NAME: OpenTTD-Lumia-arm.appx
   VCPKG_FORCE_SYSTEM_BINARIES: '1'
@@ -223,6 +223,28 @@ jobs:
           }
           Copy-Item packaging/assets staging/Assets -Recurse -Force
           Copy-Item packaging/Package.appxmanifest staging/AppxManifest.xml -Force
+          # Runtime C++ UWP (Microsoft.VCLibs) precisa existir no aparelho; entrega junto para sideload.
+          $vclibsRoots = @(
+            'C:\Program Files (x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs\Microsoft.VCLibs\14.0\Appx\Retail\ARM',
+            'C:\Program Files (x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs\Microsoft.VCLibs\14.0\Appx\Retail\arm',
+            'C:\Program Files (x86)\Windows Kits\10\ExtensionSDKs\Microsoft.VCLibs\14.0\Appx\Retail\ARM',
+            'C:\Program Files (x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs\Microsoft.VCLibs\14.0\Appx\Retail'
+          )
+          $vclibs = $null
+          foreach ($root in $vclibsRoots) {
+            $vclibs = Get-ChildItem $root -Filter 'Microsoft.VCLibs.ARM.14.00.appx' -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($vclibs) { break }
+          }
+          if (-not $vclibs) {
+            $vclibs = Get-ChildItem 'C:\Program Files (x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs\Microsoft.VCLibs' -Recurse -Filter 'Microsoft.VCLibs.ARM.14.00.appx' -ErrorAction SilentlyContinue | Select-Object -First 1
+          }
+          New-Item -ItemType Directory -Force output/Dependencies | Out-Null
+          if ($vclibs) {
+            Copy-Item $vclibs.FullName output/Dependencies/ -Force
+            Write-Host "::warning::MARKER vclibs=$($vclibs.FullName)"
+          } else {
+            Write-Host "::warning::MARKER vclibs nao encontrado no SDK do runner"
+          }
           $w = @(Get-ChildItem $env:GITHUB_WORKSPACE -Filter *.winmd -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
           Write-Host "::warning::MARKER winmds=$($w -join ',')"
           $w | ForEach-Object { Copy-Item $_ staging -Force }
@@ -245,6 +267,7 @@ jobs:
           path: |
             output/*.appx
             output/*.cer
+            output/Dependencies/*.appx
 
   release:
     needs: build
@@ -274,3 +297,4 @@ jobs:
           files: |
             appx/*.appx
             appx/*.cer
+            appx/Dependencies/*.appx
