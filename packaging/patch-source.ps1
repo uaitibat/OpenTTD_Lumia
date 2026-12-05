@@ -140,7 +140,17 @@ $oc = $oc.Replace($oldBlock, $newBlock)
 $oc = $oc.Replace($oldBlock.Replace("`n", "`r`n"), $newBlock.Replace("`n", "`r`n"))
 Set-Content -Path $o -Value $oc -NoNewline
 
+# Drivers de video desktop (OpenGL / Win32) fora do UWP
+$v = "openttd/src/video/CMakeLists.txt"
+$vc = Get-Content $v -Raw
+$vc = $vc.Replace("        CONDITION OPENGL_FOUND`n", "        CONDITION OPENGL_FOUND AND NOT WINDOWS_STORE`n")
+$vc = $vc.Replace("        CONDITION OPENGL_FOUND`r`n", "        CONDITION OPENGL_FOUND AND NOT WINDOWS_STORE`r`n")
+$vc = $vc.Replace("        CONDITION WIN32`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`n")
+$vc = $vc.Replace("        CONDITION WIN32`r`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`r`n")
+Set-Content -Path $v -Value $vc -NoNewline
+
 Write-Host "Patch aplicado. winmm/imm32 removidos: $(-not $c.Contains('        imm32'))"
+Write-Host "video desktop fora: $($vc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "uniscribe fora: $($oc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "stubs UWP em win32.cpp: $($wc.Contains('WINDOWS_STORE'))"
 Write-Host "dmusic desabilitado: $($mc.Contains('NOT WINDOWS_STORE'))"
