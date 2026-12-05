@@ -41,7 +41,9 @@ if(WINDOWS_STORE)
     set(_ottd_sdlmain "`${CMAKE_SOURCE_DIR}/../packaging/SDL_winrt_main_NonXAML.cpp")
     target_sources(openttd PRIVATE "`${_ottd_sdlmain}")
     set_source_files_properties("`${_ottd_sdlmain}" PROPERTIES COMPILE_FLAGS "/ZW")
+    target_include_directories(openttd PRIVATE "`${CMAKE_SOURCE_DIR}/../sdl2-src/src/core/winrt")
     target_link_libraries(openttd runtimeobject)
+    target_link_options(openttd PRIVATE "/WHOLEARCHIVE")
 endif()
 
 "@

@@ -1,12 +1,15 @@
 /*
- * Entry point para app UWP não-XAML usando SDL2.
- * Baseado em SDL_winrt_main_NonXAML.cpp (SDL, domínio público).
- * Precisa ser compilado com /ZW (C++/CX).
+ * Entry point para app UWP não-XAML usando SDL2 (C++/CX, compilado com /ZW).
  */
-#include "SDL_main.h"
 #include <wrl.h>
 #include <fstream>
 #include <string>
+
+#include "SDL_main.h"
+#include "SDL_winrtapp_direct3d.h"
+#include "SDL_winrtapp_common.h"
+
+using namespace Windows::ApplicationModel::Core;
 using namespace Windows::Storage;
 
 static void LogLine(const char *s)
@@ -21,18 +24,7 @@ static void LogLine(const char *s)
     }
 }
 
-#ifndef SDL_WINRT_METADATA_FILE_AVAILABLE
-#ifndef __cplusplus_winrt
-#error SDL_winrt_main_NonXAML.cpp must be compiled with /ZW
-#endif
-#endif
-
-#ifdef _MSC_VER
-#pragma warning(disable : 4447)
-#pragma comment(lib, "runtimeobject.lib")
-#endif
-
-int openttd_main(int argc, char ** const argv);
+int openttd_main(int argc, char **argv);
 
 extern "C" int SDL_main(int argc, char *argv[])
 {
@@ -42,10 +34,17 @@ extern "C" int SDL_main(int argc, char *argv[])
     return r;
 }
 
-int CALLBACK WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
+namespace OpenTTD {
+
+public ref class App sealed : public IFrameworkViewSource
 {
-    LogLine("WinMain start");
-    int r = SDL_WinRTRunApp(SDL_main, NULL);
-    LogLine("SDL_WinRTRunApp returned");
-    return r;
-}
+public:
+    virtual IFrameworkView ^ CreateView()
+    {
+        LogLine("OpenTTD::App::CreateView");
+        WINRT_SDLAppEntryPoint = SDL_main;
+        return ref new SDL_WinRTApp();
+    }
+};
+
+} // namespace OpenTTD
