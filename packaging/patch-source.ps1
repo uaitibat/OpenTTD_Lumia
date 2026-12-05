@@ -365,9 +365,23 @@ $sc = $sc.Replace("SDL_SetColorKey(icon, SDL_TRUE, rgbmap);", 'OpenTTD_UWP_Log("
 $sc = $sc.Replace("SDL_SetWindowIcon(this->sdl_window, icon);", 'OpenTTD_UWP_Log("SDL_SetWindowIcon begin");' + $nl + 'SDL_SetWindowIcon(this->sdl_window, icon);' + $nl + 'OpenTTD_UWP_Log("SDL_SetWindowIcon returned");')
 $sc = $sc.Replace("if (!this->CreateMainWindow(w, h)) return false;", 'OpenTTD_UWP_Log("CreateMainWindow call begin");' + $nl + 'if (!this->CreateMainWindow(w, h)) return false;' + $nl + 'OpenTTD_UWP_Log("CreateMainWindow returned");')
 $sc = $sc.Replace("this->ClientSizeChanged(w, h, true);", 'OpenTTD_UWP_Log("ClientSizeChanged begin");' + $nl + 'this->ClientSizeChanged(w, h, true);' + $nl + 'OpenTTD_UWP_Log("ClientSizeChanged returned");')
+$sc = $sc.Replace("if (this->AllocateBackingStore(w, h, force)) {", 'OpenTTD_UWP_Log("AllocateBackingStore begin");' + $nl + 'bool backing_store_changed = this->AllocateBackingStore(w, h, force);' + $nl + 'OpenTTD_UWP_Log("AllocateBackingStore returned");' + $nl + 'if (backing_store_changed) {')
+$sc = $sc.Replace("BlitterFactory::GetCurrentBlitter()->PostResize();", 'OpenTTD_UWP_Log("Blitter PostResize begin");' + $nl + 'BlitterFactory::GetCurrentBlitter()->PostResize();' + $nl + 'OpenTTD_UWP_Log("Blitter PostResize returned");')
+$sc = $sc.Replace("GameSizeChanged();", 'OpenTTD_UWP_Log("GameSizeChanged begin");' + $nl + 'GameSizeChanged();' + $nl + 'OpenTTD_UWP_Log("GameSizeChanged returned");')
 $sc = $sc.Replace("MarkWholeScreenDirty();", 'OpenTTD_UWP_Log("MarkWholeScreenDirty begin");' + $nl + 'MarkWholeScreenDirty();' + $nl + 'OpenTTD_UWP_Log("MarkWholeScreenDirty returned");')
 $sc = $sc.Replace("SDL_StopTextInput();", 'OpenTTD_UWP_Log("SDL_StopTextInput begin");' + $nl + 'SDL_StopTextInput();' + $nl + 'OpenTTD_UWP_Log("SDL_StopTextInput returned");')
 Set-Content -Path $sv -Value $sc -NoNewline
+# Instrumenta o backend de superfície SDL, chamado por ClientSizeChanged.
+$sd = "openttd/src/video/sdl2_default_v.cpp"
+$sdc = Get-Content $sd -Raw
+$sdc = $sdc.Replace('#include "../safeguards.h"', '#include "../safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$sdc = $sdc.Replace("_sdl_real_surface = SDL_GetWindowSurface(this->sdl_window);", 'OpenTTD_UWP_Log("SDL_GetWindowSurface begin");' + $nl + '_sdl_real_surface = SDL_GetWindowSurface(this->sdl_window);' + $nl + 'OpenTTD_UWP_Log("SDL_GetWindowSurface returned");')
+$sdc = $sdc.Replace("if (_sdl_real_surface == nullptr) usererror(", 'if (_sdl_real_surface == nullptr) { OpenTTD_UWP_Log("SDL window surface is null"); OpenTTD_UWP_Log(SDL_GetError()); usererror(')
+$sdc = $sdc.Replace('usererror("SDL2: Couldn''t get window surface: %s", SDL_GetError());', 'usererror("SDL2: Couldn''t get window surface: %s", SDL_GetError()); }')
+$sdc = $sdc.Replace("_screen.dst_ptr = this->GetVideoPointer();", 'OpenTTD_UWP_Log("SDL backing store pointer begin");' + $nl + '_screen.dst_ptr = this->GetVideoPointer();' + $nl + 'OpenTTD_UWP_Log("SDL backing store pointer returned");')
+$sdc = $sdc.Replace("this->MakePalette();", 'OpenTTD_UWP_Log("SDL MakePalette begin");' + $nl + 'this->MakePalette();' + $nl + 'OpenTTD_UWP_Log("SDL MakePalette returned");')
+Set-Content -Path $sd -Value $sdc -NoNewline
+
 
 
 # Reafirma e valida a lista ARM depois de aplicar todos os diagnósticos.
