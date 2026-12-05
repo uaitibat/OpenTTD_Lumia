@@ -4,7 +4,7 @@
          IgnorableNamespaces="uap">
   <Identity Name="uaitibat.OpenTTDLumia"
             Publisher="CN=uaitibat"
-            Version="1.11.2.6"
+            Version="1.11.2.7"
             ProcessorArchitecture="arm" />
   <Properties>
     <DisplayName>OpenTTD Lumia</DisplayName>
@@ -12,6 +12,9 @@
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
+    <TargetDeviceFamily Name="Windows.Mobile"
+                        MinVersion="10.0.15063.0"
+                        MaxVersionTested="10.0.15063.0" />
     <TargetDeviceFamily Name="Windows.Universal"
                         MinVersion="10.0.15063.0"
                         MaxVersionTested="10.0.15063.0" />
