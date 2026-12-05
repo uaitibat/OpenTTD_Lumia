@@ -5,6 +5,21 @@
  */
 #include "SDL_main.h"
 #include <wrl.h>
+#include <fstream>
+#include <string>
+using namespace Windows::Storage;
+
+static void LogLine(const char *s)
+{
+    try {
+        auto folder = ApplicationData::Current->LocalFolder;
+        std::wstring p(folder->Path->Data());
+        p += L"\\openttd_lumia.log";
+        std::ofstream f(p.c_str(), std::ios::app);
+        f << s << std::endl;
+    } catch (...) {
+    }
+}
 
 #ifndef SDL_WINRT_METADATA_FILE_AVAILABLE
 #ifndef __cplusplus_winrt
@@ -21,10 +36,16 @@ int openttd_main(int argc, char ** const argv);
 
 extern "C" int SDL_main(int argc, char *argv[])
 {
-    return openttd_main(argc, argv);
+    LogLine("SDL_main start");
+    int r = openttd_main(argc, argv);
+    LogLine("openttd_main returned");
+    return r;
 }
 
 int CALLBACK WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
-    return SDL_WinRTRunApp(SDL_main, NULL);
+    LogLine("WinMain start");
+    int r = SDL_WinRTRunApp(SDL_main, NULL);
+    LogLine("SDL_WinRTRunApp returned");
+    return r;
 }
