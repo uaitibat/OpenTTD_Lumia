@@ -358,7 +358,15 @@ $sc = $sc.Replace("if (!CreateMainSurface(_cur_resolution.width, _cur_resolution
 $sc = $sc.Replace("const char *dname = SDL_GetCurrentVideoDriver();", 'OpenTTD_UWP_Log("SDL CreateMainSurface succeeded");' + $nl + 'const char *dname = SDL_GetCurrentVideoDriver();')
 $sc = $sc.Replace("this->sdl_window = SDL_CreateWindow(", 'OpenTTD_UWP_Log("SDL_CreateWindow begin");' + $nl + 'this->sdl_window = SDL_CreateWindow(')
 $sc = $sc.Replace("if (this->sdl_window == nullptr) {", 'if (this->sdl_window == nullptr) {' + $nl + '        OpenTTD_UWP_Log("SDL_CreateWindow failed");' + $nl + '        OpenTTD_UWP_Log(SDL_GetError());')
-$sc = $sc.Replace('std::string icon_path = FioFindFullPath(BASESET_DIR, "openttd.32.bmp");', 'OpenTTD_UWP_Log("SDL_CreateWindow succeeded");' + $nl + 'std::string icon_path = FioFindFullPath(BASESET_DIR, "openttd.32.bmp");')
+$sc = $sc.Replace('std::string icon_path = FioFindFullPath(BASESET_DIR, "openttd.32.bmp");', 'OpenTTD_UWP_Log("SDL_CreateWindow succeeded");' + $nl + 'OpenTTD_UWP_Log("SDL FioFindFullPath icon begin");' + $nl + 'std::string icon_path = FioFindFullPath(BASESET_DIR, "openttd.32.bmp");' + $nl + 'OpenTTD_UWP_Log("SDL FioFindFullPath icon returned");')
+$sc = $sc.Replace("if (!icon_path.empty()) {", 'OpenTTD_UWP_Log("SDL icon path check");' + $nl + 'if (!icon_path.empty()) {')
+$sc = $sc.Replace("SDL_Surface *icon = SDL_LoadBMP(icon_path.c_str());", 'OpenTTD_UWP_Log("SDL_LoadBMP icon begin");' + $nl + 'SDL_Surface *icon = SDL_LoadBMP(icon_path.c_str());' + $nl + 'OpenTTD_UWP_Log("SDL_LoadBMP icon returned");')
+$sc = $sc.Replace("SDL_SetColorKey(icon, SDL_TRUE, rgbmap);", 'OpenTTD_UWP_Log("SDL_SetColorKey begin");' + $nl + 'SDL_SetColorKey(icon, SDL_TRUE, rgbmap);' + $nl + 'OpenTTD_UWP_Log("SDL_SetColorKey returned");')
+$sc = $sc.Replace("SDL_SetWindowIcon(this->sdl_window, icon);", 'OpenTTD_UWP_Log("SDL_SetWindowIcon begin");' + $nl + 'SDL_SetWindowIcon(this->sdl_window, icon);' + $nl + 'OpenTTD_UWP_Log("SDL_SetWindowIcon returned");')
+$sc = $sc.Replace("if (!this->CreateMainWindow(w, h)) return false;", 'OpenTTD_UWP_Log("CreateMainWindow call begin");' + $nl + 'if (!this->CreateMainWindow(w, h)) return false;' + $nl + 'OpenTTD_UWP_Log("CreateMainWindow returned");')
+$sc = $sc.Replace("this->ClientSizeChanged(w, h, true);", 'OpenTTD_UWP_Log("ClientSizeChanged begin");' + $nl + 'this->ClientSizeChanged(w, h, true);' + $nl + 'OpenTTD_UWP_Log("ClientSizeChanged returned");')
+$sc = $sc.Replace("MarkWholeScreenDirty();", 'OpenTTD_UWP_Log("MarkWholeScreenDirty begin");' + $nl + 'MarkWholeScreenDirty();' + $nl + 'OpenTTD_UWP_Log("MarkWholeScreenDirty returned");')
+$sc = $sc.Replace("SDL_StopTextInput();", 'OpenTTD_UWP_Log("SDL_StopTextInput begin");' + $nl + 'SDL_StopTextInput();' + $nl + 'OpenTTD_UWP_Log("SDL_StopTextInput returned");')
 Set-Content -Path $sv -Value $sc -NoNewline
 
 
