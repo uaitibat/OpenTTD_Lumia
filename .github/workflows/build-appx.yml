@@ -37,6 +37,7 @@ jobs:
         with:
           arch: x86_arm
           uwp: true
+          toolset: '14.29'
 
       - name: Bootstrap vcpkg
         shell: pwsh
