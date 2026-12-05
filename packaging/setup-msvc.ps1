@@ -33,11 +33,12 @@ try {
     $raw = @()
     $tried = @()
     foreach ($c in $combos) {
-        @(
+        $lines = @(
             '@echo off'
             ('call "{0}" {1}' -f $vc, $c)
             ('set > "{0}"' -f $out)
-        ) | Set-Content -Path $bat -Encoding ASCII
+        )
+        ($lines -join "`r`n") + "`r`n" | Set-Content -Path $bat -Encoding ASCII -NoNewline
         Remove-Item $out -Force -ErrorAction SilentlyContinue
         & cmd /c $bat | Out-Null
         $candidate = @(Get-Content $out -ErrorAction SilentlyContinue)
