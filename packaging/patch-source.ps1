@@ -286,9 +286,10 @@ if (-not $oc.Contains($signature)) { throw "openttd_main não encontrado para di
 $oc = $oc.Replace($signature, $decl + $signature + $nl + '    OpenTTD_UWP_Log("openttd_main entered");')
 
 function Add-LogAround([string]$source, [string]$needle, [string]$label) {
-    if (-not $source.Contains($needle)) { throw "Marco OpenTTD não encontrado: $needle" }
-    $replacement = 'OpenTTD_UWP_Log("before ' + $label + '");' + $nl + '    ' + $needle + $nl + '    OpenTTD_UWP_Log("after ' + $label + '");'
-    return $source.Replace($needle, $replacement)
+    $pattern = '(?m)^([ \t]*)' + [regex]::Escape($needle) + '$'
+    if (-not [regex]::IsMatch($source, $pattern)) { throw "Marco OpenTTD não encontrado como linha inteira: $needle" }
+    $replacement = '$1OpenTTD_UWP_Log("before ' + $label + '");' + $nl + '$1' + $needle + $nl + '$1OpenTTD_UWP_Log("after ' + $label + '");'
+    return [regex]::Replace($source, $pattern, $replacement, 1)
 }
 $oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
 $oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
@@ -296,8 +297,13 @@ $oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
 $oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
 $oc = Add-LogAround $oc 'DEBUG(misc, 1, "Loading blitter...");' "blitter selection"
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(videodriver, Driver::DT_VIDEO);" "video driver selection"
-$oc = Add-LogAround $oc "NetworkStartUp(); // initialize network-core" "NetworkStartUp"
-$oc = $oc.Replace("if (!HandleBootstrap()) {", 'OpenTTD_UWP_Log("before HandleBootstrap");' + $nl + "    if (!HandleBootstrap()) {")
+$networkPattern = '(?m)^([ \t]*)NetworkStartUp\(\); // initialize network-core$'
+if (-not [regex]::IsMatch($oc, $networkPattern)) { throw "NetworkStartUp marker not found" }
+$networkReplacement = '$1OpenTTD_UWP_Log("before NetworkStartUp");' + $nl + '$1NetworkStartUp(); // initialize network-core' + $nl + '$1OpenTTD_UWP_Log("after NetworkStartUp");'
+$oc = [regex]::Replace($oc, $networkPattern, $networkReplacement, 1)
+$bootstrapPattern = '(?m)^([ \t]*)if \(!HandleBootstrap\(\)\) \{$'
+if (-not [regex]::IsMatch($oc, $bootstrapPattern)) { throw "HandleBootstrap marker not found" }
+$oc = [regex]::Replace($oc, $bootstrapPattern, '$1OpenTTD_UWP_Log("before HandleBootstrap");' + $nl + '$1if (!HandleBootstrap()) {', 1)
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
 $oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
