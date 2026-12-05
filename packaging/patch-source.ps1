@@ -356,3 +356,18 @@ $sc = $sc.Replace("this->sdl_window = SDL_CreateWindow(", 'OpenTTD_UWP_Log("SDL_
 $sc = $sc.Replace("if (this->sdl_window == nullptr) {", 'if (this->sdl_window == nullptr) {' + $nl + '        OpenTTD_UWP_Log("SDL_CreateWindow failed");' + $nl + '        OpenTTD_UWP_Log(SDL_GetError());')
 $sc = $sc.Replace("std::string icon_path = FioFindFullPath(BASESET_DIR, \"openttd.32.bmp\");", 'OpenTTD_UWP_Log("SDL_CreateWindow succeeded");' + $nl + 'std::string icon_path = FioFindFullPath(BASESET_DIR, "openttd.32.bmp");')
 Set-Content -Path $sv -Value $sc -NoNewline
+
+
+# Reafirma e valida a lista ARM depois de aplicar todos os diagnósticos.
+$windowsCmakePath = "openttd/src/os/windows/CMakeLists.txt"
+$windowsCmakeText = @'
+add_files(
+    win32.cpp
+    win32.h
+    uwp_stubs.cpp
+)
+'@
+Set-Content -Path $windowsCmakePath -Value $windowsCmakeText -NoNewline
+$windowsCmakeCheck = Get-Content $windowsCmakePath -Raw
+Write-Host "UWP Windows source list: $windowsCmakeCheck"
+if ($windowsCmakeCheck.Contains("crashlog_win.cpp") -or $windowsCmakeCheck.Contains("string_uniscribe.cpp")) { throw "Desktop ARM-incompatible source remained in Windows CMake list" }
