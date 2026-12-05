@@ -41,13 +41,7 @@ jobs:
 
       - name: Setup MSVC env (ARM + UWP)
         shell: pwsh
-        run: |
-          try {
-            ./packaging/setup-msvc.ps1
-          } catch {
-            Write-Host "::error::setup-msvc: $($_.Exception.Message)"
-            exit 1
-          }
+        run: ./packaging/setup-msvc.ps1
 
       - name: Bootstrap vcpkg
         shell: pwsh

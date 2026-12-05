@@ -1,11 +1,13 @@
 $ErrorActionPreference = "Stop"
 
+Write-Host "::warning::setup-msvc: iniciando"
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $vsDir = (& $vswhere -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1).Trim()
-if (-not $vsDir) { throw "vswhere não encontrou o Visual Studio" }
+Write-Host "::warning::setup-msvc: vswhere=$vsDir"
+if (-not $vsDir) { Write-Host "::error::vswhere não encontrou o Visual Studio"; exit 1 }
 $vc = Join-Path $vsDir "VC\Auxiliary\Build\vcvarsall.bat"
-Write-Host "vcvarsall: $vc"
-if (-not (Test-Path $vc)) { throw "vcvarsall.bat não encontrado: $vc" }
+Write-Host "::warning::setup-msvc: vcvarsall=$vc"
+if (-not (Test-Path $vc)) { Write-Host "::error::vcvarsall.bat não encontrado: $vc"; exit 1 }
 if (-not $env:GITHUB_ENV) { throw "GITHUB_ENV não definido" }
 
 # Ambiente UWP ARM32 (host x86 -> alvo arm), toolset v142 (único com ferramentas ARM)
