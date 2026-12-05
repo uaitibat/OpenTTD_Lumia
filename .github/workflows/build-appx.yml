@@ -64,6 +64,28 @@ jobs:
           '@
           Set-Content -Path openttd/src/os/windows/uwp_stubs.cpp -Value $stubs -NoNewline
           Set-Content -Path openttd/src/os/windows/CMakeLists.txt -Value $cmake -NoNewline
+          $video = @'
+          if(NOT OPTION_DEDICATED)
+              add_files(
+                  sdl2_v.cpp
+                  sdl2_v.h
+                  sdl2_default_v.cpp
+                  sdl2_default_v.h
+                  CONDITION SDL2_FOUND
+              )
+          endif()
+
+          add_files(
+              null_v.cpp
+              null_v.h
+              video_driver.cpp
+              video_driver.hpp
+          )
+          '@
+          Set-Content -Path openttd/src/video/CMakeLists.txt -Value $video -NoNewline
+          Write-Host "UWP video source list:"
+          Get-Content openttd/src/video/CMakeLists.txt
+
           Write-Host "UWP Windows source list:"
           Get-Content openttd/src/os/windows/CMakeLists.txt
           if (Select-String -Path openttd/src/os/windows/CMakeLists.txt -Pattern 'crashlog_win.cpp|string_uniscribe.cpp') { throw 'Desktop-only Windows sources remain in ARM build' }
