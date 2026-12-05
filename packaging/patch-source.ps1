@@ -158,7 +158,7 @@ $oc = $oc.Replace($oldBlock.Replace("`n", "`r`n"), $newBlock.Replace("`n", "`r`n
 
 # Registra a descoberta dos pacotes gráficos e o ramo de bootstrap.
 $oc = $oc.Replace("TarScanner::DoScan(TarScanner::BASESET);", 'OpenTTD_UWP_Log("BASESET scan begin");' + $nl + 'TarScanner::DoScan(TarScanner::BASESET);' + $nl + 'OpenTTD_UWP_Log("BASESET scan returned");')
-$basePattern = '(?m)^([ \t]*)BaseGraphics::FindSets\(\);\r?\n\1if \(graphics_set\.empty\(\) && !BaseGraphics::ini_set\.empty\(\)\) graphics_set = BaseGraphics::ini_set;'
+$basePattern = '(?m)^([ \t]*)BaseGraphics::FindSets\(\);\r?\n[ \t]*if \(graphics_set\.empty\(\) && !BaseGraphics::ini_set\.empty\(\)\) graphics_set = BaseGraphics::ini_set;'
 $baseEvaluator = [System.Text.RegularExpressions.MatchEvaluator]{
     param($m)
     $i = $m.Groups[1].Value
