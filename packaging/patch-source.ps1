@@ -89,6 +89,7 @@ $stub = @"
 #define LoadLibrary(n) ((HMODULE)nullptr)
 #define ShellExecute(h, o, f, p, d, c) ((HINSTANCE)nullptr)
 #define ShowCursor(b) ((int)0)
+#define ReleaseCapture() ((BOOL)FALSE)
 #define DialogBox(i, t, h, f) ((INT_PTR)0)
 #define SetDlgItemText(h, i, s) ((BOOL)FALSE)
 #define SendDlgItemMessage(h, i, m, w, l) ((LRESULT)0)
