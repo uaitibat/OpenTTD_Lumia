@@ -20,7 +20,7 @@
     <Resource Language="en-us" />
   </Resources>
   <Applications>
-    <Application Id="OpenTTD" Executable="openttd.exe" EntryPoint="openttd.exe">
+    <Application Id="OpenTTD" Executable="openttd.exe" EntryPoint="SDLApplicationSource">
       <uap:VisualElements DisplayName="OpenTTD Lumia"
                           Description="Transport Tycoon Deluxe open source - Windows 10 Mobile ARM"
                           BackgroundColor="#1d3b56"
