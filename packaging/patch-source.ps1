@@ -349,12 +349,12 @@ $sc = $sc.Replace("static const char *InitializeSDL()", 'static const char *Init
 $sc = $sc.Replace("if (SDL_InitSubSystem(SDL_INIT_VIDEO) < 0) return SDL_GetError();", 'OpenTTD_UWP_Log("SDL_InitSubSystem video begin");' + $nl + 'int init_result = SDL_InitSubSystem(SDL_INIT_VIDEO);' + $nl + 'OpenTTD_UWP_Log("SDL_InitSubSystem video returned");' + $nl + 'if (init_result < 0) { OpenTTD_UWP_Log(SDL_GetError()); return SDL_GetError(); }')
 $sc = $sc.Replace("const char *VideoDriver_SDL_Base::Start(const StringList &param)", 'const char *VideoDriver_SDL_Base::Start(const StringList &param)')
 $sc = $sc.Replace("const char *error = this->Initialize();", 'OpenTTD_UWP_Log("SDL video Initialize begin");' + $nl + 'const char *error = this->Initialize();' + $nl + 'OpenTTD_UWP_Log("SDL video Initialize returned");' + $nl + 'if (error != nullptr) OpenTTD_UWP_Log(error);')
-$sc = $sc.Replace("this->startup_display = FindStartupDisplay(GetDriverParamInt(param, \"display\", -1));", 'OpenTTD_UWP_Log("SDL FindStartupDisplay begin");' + $nl + 'this->startup_display = FindStartupDisplay(GetDriverParamInt(param, "display", -1));' + $nl + 'OpenTTD_UWP_Log("SDL FindStartupDisplay returned");')
+$sc = $sc.Replace('this->startup_display = FindStartupDisplay(GetDriverParamInt(param, "display", -1));', 'OpenTTD_UWP_Log("SDL FindStartupDisplay begin");' + $nl + 'this->startup_display = FindStartupDisplay(GetDriverParamInt(param, "display", -1));' + $nl + 'OpenTTD_UWP_Log("SDL FindStartupDisplay returned");')
 $sc = $sc.Replace("if (!CreateMainSurface(_cur_resolution.width, _cur_resolution.height, false)) {", 'OpenTTD_UWP_Log("SDL CreateMainSurface begin");' + $nl + 'if (!CreateMainSurface(_cur_resolution.width, _cur_resolution.height, false)) {')
 $sc = $sc.Replace("const char *dname = SDL_GetCurrentVideoDriver();", 'OpenTTD_UWP_Log("SDL CreateMainSurface succeeded");' + $nl + 'const char *dname = SDL_GetCurrentVideoDriver();')
 $sc = $sc.Replace("this->sdl_window = SDL_CreateWindow(", 'OpenTTD_UWP_Log("SDL_CreateWindow begin");' + $nl + 'this->sdl_window = SDL_CreateWindow(')
 $sc = $sc.Replace("if (this->sdl_window == nullptr) {", 'if (this->sdl_window == nullptr) {' + $nl + '        OpenTTD_UWP_Log("SDL_CreateWindow failed");' + $nl + '        OpenTTD_UWP_Log(SDL_GetError());')
-$sc = $sc.Replace("std::string icon_path = FioFindFullPath(BASESET_DIR, \"openttd.32.bmp\");", 'OpenTTD_UWP_Log("SDL_CreateWindow succeeded");' + $nl + 'std::string icon_path = FioFindFullPath(BASESET_DIR, "openttd.32.bmp");')
+$sc = $sc.Replace('std::string icon_path = FioFindFullPath(BASESET_DIR, "openttd.32.bmp");', 'OpenTTD_UWP_Log("SDL_CreateWindow succeeded");' + $nl + 'std::string icon_path = FioFindFullPath(BASESET_DIR, "openttd.32.bmp");')
 Set-Content -Path $sv -Value $sc -NoNewline
 
 
