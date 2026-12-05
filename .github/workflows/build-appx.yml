@@ -82,6 +82,36 @@ jobs:
         shell: pwsh
         run: Write-Host "::warning::MARKER vcpkg pulado - libs opcionais"
 
+      - name: Build SDL2 (UWP ARM)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          . ./packaging/annotate.ps1
+          $out = (git clone --depth 1 --branch release-2.32.8 https://github.com/libsdl-org/SDL.git sdl2-src 2>&1 | Out-String)
+          Write-Host $out
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'sdl2 clone' $out }
+          $cmake = (Get-Command cmake).Source
+          $ninja = (Get-Command ninja).Source
+          New-Item -ItemType Directory -Force sdl2-build | Out-Null
+          cd sdl2-build
+          $out = (& $cmake ../sdl2-src -G Ninja `
+            "-DCMAKE_MAKE_PROGRAM=$($ninja)" `
+            "-DCMAKE_C_COMPILER=cl" `
+            "-DCMAKE_CXX_COMPILER=cl" `
+            "-DCMAKE_SYSTEM_NAME=WindowsStore" `
+            "-DCMAKE_SYSTEM_VERSION=10.0.19041.0" `
+            "-DCMAKE_BUILD_TYPE=Release" `
+            "-DSDL_STATIC=ON" "-DSDL_SHARED=OFF" "-DSDL_TEST=OFF" 2>&1 | Out-String)
+          $t = ($out -replace "`r",'' -replace "`n",' | ')
+          if ($t.Length -gt 1200) { $t = $t.Substring($t.Length - 1200) }
+          Write-Host "::warning::MARKER sdl2-config exit=$LASTEXITCODE tail=$t"
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'sdl2 configure' $out }
+          $out = (& $cmake --build . --config Release 2>&1 | Out-String)
+          $t = ($out -replace "`r",'' -replace "`n",' | ')
+          if ($t.Length -gt 1200) { $t = $t.Substring($t.Length - 1200) }
+          Write-Host "::warning::MARKER sdl2-build exit=$LASTEXITCODE tail=$t"
+          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'sdl2 build' $out }
+
       - name: Configure (WindowsStore / ARM)
         shell: pwsh
         run: |
@@ -108,6 +138,7 @@ jobs:
             "-DCMAKE_SYSTEM_VERSION=10.0.19041.0" `
             "-DCMAKE_BUILD_TYPE=Release" `
             "-DHOST_BINARY_DIR=$($env:GITHUB_WORKSPACE)\host-build" `
+            "-DSDL2_DIR=$($env:GITHUB_WORKSPACE)\sdl2-build" `
             "-DGRFCODEC_EXECUTABLE=" `
             "-DNFORENUM_EXECUTABLE=" 2>&1 | Out-String)
           Write-Host "::warning::MARKER configure-done exit=$LASTEXITCODE len=$($out.Length)"

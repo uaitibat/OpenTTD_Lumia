@@ -23,6 +23,38 @@ $c = $c.Replace($old, $new)
 $c = $c.Replace("        -DWITH_UNISCRIBE`n", "")
 $c = $c.Replace("        -DWITH_UNISCRIBE`r`n", "")
 
+# SDL2 no UWP + entrypoint C++/CX
+$sdlFind = @"
+if(WINDOWS_STORE)
+    find_package(SDL2 CONFIG REQUIRED)
+    if(TARGET SDL2::SDL2-static AND NOT TARGET SDL2::SDL2)
+        add_library(SDL2::SDL2 ALIAS SDL2::SDL2-static)
+    endif()
+endif()
+
+"@
+$c = $c.Replace("find_package(LZO)`n", "find_package(LZO)`n" + $sdlFind)
+$c = $c.Replace("find_package(LZO)`r`n", "find_package(LZO)`r`n" + $sdlFind.Replace("`n", "`r`n"))
+
+$sdlMain = @"
+if(WINDOWS_STORE)
+    set(_ottd_sdlmain "`${CMAKE_SOURCE_DIR}/../packaging/SDL_winrt_main_NonXAML.cpp")
+    target_sources(openttd PRIVATE "`${_ottd_sdlmain}")
+    set_source_files_properties("`${_ottd_sdlmain}" PROPERTIES COMPILE_FLAGS "/ZW")
+    target_link_libraries(openttd runtimeobject)
+endif()
+
+"@
+$c = $c.Replace("add_dependencies(openttd`n    find_version)", $sdlMain + "add_dependencies(openttd`n    find_version)")
+$c = $c.Replace("add_dependencies(openttd`r`n    find_version)", $sdlMain.Replace("`n", "`r`n") + "add_dependencies(openttd`r`n    find_version)")
+
+# Evita WinMain duplicado (o SDL fornece o WinMain)
+$c = $c.Replace("int APIENTRY WinMain(HINSTANCE hInstance", "int APIENTRY OTTDWinMain(HINSTANCE hInstance")
+$wmain = "openttd/src/os/windows/win32.cpp"
+$wm = Get-Content $wmain -Raw
+$wm = $wm.Replace("int APIENTRY WinMain(HINSTANCE hInstance", "int APIENTRY OTTDWinMain(HINSTANCE hInstance")
+Set-Content -Path $wmain -Value $wm -NoNewline
+
 Set-Content -Path $path -Value $c -NoNewline
 
 # stdafx.h: forçar APIs Windows 10 (evita group_filter incompleto no ws2tcpip.h UWP)
