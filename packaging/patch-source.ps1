@@ -276,20 +276,34 @@ $vc = [regex]::Replace($vc, $dedicatedPattern, [System.Text.RegularExpressions.M
 Set-Content -Path $v -Value $vc -NoNewline
 
 
-# Instrumenta as fases de openttd_main no pacote UWP para identificar fechamentos precoces.
+# Instrumenta as fases de openttd_main no pacote UWP para localizar o fechamento.
 $o = "openttd/src/openttd.cpp"
 $oc = Get-Content $o -Raw
 $nl = [Environment]::NewLine
 $decl = 'extern "C" void OpenTTD_UWP_Log(const char *);' + $nl + $nl
 $signature = "int openttd_main(int argc, char *argv[])" + $nl + "{"
-if (-not $oc.Contains($signature)) { throw "openttd_main não encontrado para diagnóstico" }
+if (-not $oc.Contains($signature)) { throw "openttd_main não encontrado" }
 $oc = $oc.Replace($signature, $decl + $signature + $nl + '    OpenTTD_UWP_Log("openttd_main entered");')
 
 function Add-LogAround([string]$source, [string]$needle, [string]$label) {
-    $pattern = '(?m)^([ \t]*)' + [regex]::Escape($needle) + '\r?
+    $pattern = '(?m)^([ \t]*)' + [regex]::Escape($needle) + '\r?$'
     if (-not [regex]::IsMatch($source, $pattern)) { throw "Marco OpenTTD não encontrado como linha inteira: $needle" }
-    $replacement = '$1OpenTTD_UWP_Log("before ' + $label + '");' + $nl + '$1' + $needle + $nl + '$1OpenTTD_UWP_Log("after ' + $label + '");'
-    return [regex]::Replace($source, $pattern, $replacement, 1)
+    $evaluator = [System.Text.RegularExpressions.MatchEvaluator]{
+        param($m)
+        $indent = $m.Groups[1].Value
+        return $indent + 'OpenTTD_UWP_Log("before ' + $label + '");' + $nl + $indent + $needle + $nl + $indent + 'OpenTTD_UWP_Log("after ' + $label + '");'
+    }
+    return [regex]::Replace($source, $pattern, $evaluator, 1)
+}
+function Add-LogBefore([string]$source, [string]$needle, [string]$label) {
+    $pattern = '(?m)^([ \t]*)' + [regex]::Escape($needle) + '\r?$'
+    if (-not [regex]::IsMatch($source, $pattern)) { throw "Marco OpenTTD não encontrado: $needle" }
+    $evaluator = [System.Text.RegularExpressions.MatchEvaluator]{
+        param($m)
+        $indent = $m.Groups[1].Value
+        return $indent + 'OpenTTD_UWP_Log("before ' + $label + '");' + $nl + $m.Value.TrimStart()
+    }
+    return [regex]::Replace($source, $pattern, $evaluator, 1)
 }
 $oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
 $oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
@@ -297,145 +311,15 @@ $oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
 $oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
 $oc = Add-LogAround $oc 'DEBUG(misc, 1, "Loading blitter...");' "blitter selection"
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(videodriver, Driver::DT_VIDEO);" "video driver selection"
-$networkPattern = '(?m)^([ \t]*)NetworkStartUp\(\); // initialize network-core\r?
-if (-not [regex]::IsMatch($oc, $networkPattern)) { throw "NetworkStartUp marker not found" }
-$networkReplacement = '$1OpenTTD_UWP_Log("before NetworkStartUp");' + $nl + '$1NetworkStartUp(); // initialize network-core' + $nl + '$1OpenTTD_UWP_Log("after NetworkStartUp");'
-$oc = [regex]::Replace($oc, $networkPattern, $networkReplacement, 1)
-$bootstrapPattern = '(?m)^([ \t]*)if \(!HandleBootstrap\(\)\) \{\r?
-if (-not [regex]::IsMatch($oc, $bootstrapPattern)) { throw "HandleBootstrap marker not found" }
-$oc = [regex]::Replace($oc, $bootstrapPattern, '$1OpenTTD_UWP_Log("before HandleBootstrap");' + $nl + '$1if (!HandleBootstrap()) {', 1)
+$oc = Add-LogAround $oc "NetworkStartUp(); // initialize network-core" "NetworkStartUp"
+$oc = Add-LogBefore $oc "if (!HandleBootstrap()) {" "HandleBootstrap"
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
 $oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
 $oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
 Set-Content -Path $o -Value $oc -NoNewline
 
-    if (-not [regex]::IsMatch($source, $pattern)) { throw "Marco OpenTTD não encontrado como linha inteira: $needle" }
-    $replacement = '$1OpenTTD_UWP_Log("before ' + $label + '");' + $nl + '$1' + $needle + $nl + '$1OpenTTD_UWP_Log("after ' + $label + '");'
-    return [regex]::Replace($source, $pattern, $replacement, 1)
-}
-$oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
-$oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
-$oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
-$oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
-$oc = Add-LogAround $oc 'DEBUG(misc, 1, "Loading blitter...");' "blitter selection"
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(videodriver, Driver::DT_VIDEO);" "video driver selection"
-$networkPattern = '(?m)^([ \t]*)NetworkStartUp\(\); // initialize network-core$'
-if (-not [regex]::IsMatch($oc, $networkPattern)) { throw "NetworkStartUp marker not found" }
-$networkReplacement = '$1OpenTTD_UWP_Log("before NetworkStartUp");' + $nl + '$1NetworkStartUp(); // initialize network-core' + $nl + '$1OpenTTD_UWP_Log("after NetworkStartUp");'
-$oc = [regex]::Replace($oc, $networkPattern, $networkReplacement, 1)
-$bootstrapPattern = '(?m)^([ \t]*)if \(!HandleBootstrap\(\)\) \{$'
-if (-not [regex]::IsMatch($oc, $bootstrapPattern)) { throw "HandleBootstrap marker not found" }
-$oc = [regex]::Replace($oc, $bootstrapPattern, '$1OpenTTD_UWP_Log("before HandleBootstrap");' + $nl + '$1if (!HandleBootstrap()) {', 1)
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
-$oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
-$oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
-Set-Content -Path $o -Value $oc -NoNewline
-
-if (-not [regex]::IsMatch($oc, $networkPattern)) { throw "NetworkStartUp marker not found" }
-$networkReplacement = '$1OpenTTD_UWP_Log("before NetworkStartUp");' + $nl + '$1NetworkStartUp(); // initialize network-core' + $nl + '$1OpenTTD_UWP_Log("after NetworkStartUp");'
-$oc = [regex]::Replace($oc, $networkPattern, $networkReplacement, 1)
-$bootstrapPattern = '(?m)^([ \t]*)if \(!HandleBootstrap\(\)\) \{$'
-if (-not [regex]::IsMatch($oc, $bootstrapPattern)) { throw "HandleBootstrap marker not found" }
-$oc = [regex]::Replace($oc, $bootstrapPattern, '$1OpenTTD_UWP_Log("before HandleBootstrap");' + $nl + '$1if (!HandleBootstrap()) {', 1)
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
-$oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
-$oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
-Set-Content -Path $o -Value $oc -NoNewline
-
-    if (-not [regex]::IsMatch($source, $pattern)) { throw "Marco OpenTTD não encontrado como linha inteira: $needle" }
-    $replacement = '$1OpenTTD_UWP_Log("before ' + $label + '");' + $nl + '$1' + $needle + $nl + '$1OpenTTD_UWP_Log("after ' + $label + '");'
-    return [regex]::Replace($source, $pattern, $replacement, 1)
-}
-$oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
-$oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
-$oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
-$oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
-$oc = Add-LogAround $oc 'DEBUG(misc, 1, "Loading blitter...");' "blitter selection"
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(videodriver, Driver::DT_VIDEO);" "video driver selection"
-$networkPattern = '(?m)^([ \t]*)NetworkStartUp\(\); // initialize network-core$'
-if (-not [regex]::IsMatch($oc, $networkPattern)) { throw "NetworkStartUp marker not found" }
-$networkReplacement = '$1OpenTTD_UWP_Log("before NetworkStartUp");' + $nl + '$1NetworkStartUp(); // initialize network-core' + $nl + '$1OpenTTD_UWP_Log("after NetworkStartUp");'
-$oc = [regex]::Replace($oc, $networkPattern, $networkReplacement, 1)
-$bootstrapPattern = '(?m)^([ \t]*)if \(!HandleBootstrap\(\)\) \{$'
-if (-not [regex]::IsMatch($oc, $bootstrapPattern)) { throw "HandleBootstrap marker not found" }
-$oc = [regex]::Replace($oc, $bootstrapPattern, '$1OpenTTD_UWP_Log("before HandleBootstrap");' + $nl + '$1if (!HandleBootstrap()) {', 1)
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
-$oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
-$oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
-Set-Content -Path $o -Value $oc -NoNewline
-
-if (-not [regex]::IsMatch($oc, $bootstrapPattern)) { throw "HandleBootstrap marker not found" }
-$oc = [regex]::Replace($oc, $bootstrapPattern, '$1OpenTTD_UWP_Log("before HandleBootstrap");' + $nl + '$1if (!HandleBootstrap()) {', 1)
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
-$oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
-$oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
-Set-Content -Path $o -Value $oc -NoNewline
-
-    if (-not [regex]::IsMatch($source, $pattern)) { throw "Marco OpenTTD não encontrado como linha inteira: $needle" }
-    $replacement = '$1OpenTTD_UWP_Log("before ' + $label + '");' + $nl + '$1' + $needle + $nl + '$1OpenTTD_UWP_Log("after ' + $label + '");'
-    return [regex]::Replace($source, $pattern, $replacement, 1)
-}
-$oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
-$oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
-$oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
-$oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
-$oc = Add-LogAround $oc 'DEBUG(misc, 1, "Loading blitter...");' "blitter selection"
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(videodriver, Driver::DT_VIDEO);" "video driver selection"
-$networkPattern = '(?m)^([ \t]*)NetworkStartUp\(\); // initialize network-core$'
-if (-not [regex]::IsMatch($oc, $networkPattern)) { throw "NetworkStartUp marker not found" }
-$networkReplacement = '$1OpenTTD_UWP_Log("before NetworkStartUp");' + $nl + '$1NetworkStartUp(); // initialize network-core' + $nl + '$1OpenTTD_UWP_Log("after NetworkStartUp");'
-$oc = [regex]::Replace($oc, $networkPattern, $networkReplacement, 1)
-$bootstrapPattern = '(?m)^([ \t]*)if \(!HandleBootstrap\(\)\) \{$'
-if (-not [regex]::IsMatch($oc, $bootstrapPattern)) { throw "HandleBootstrap marker not found" }
-$oc = [regex]::Replace($oc, $bootstrapPattern, '$1OpenTTD_UWP_Log("before HandleBootstrap");' + $nl + '$1if (!HandleBootstrap()) {', 1)
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
-$oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
-$oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
-Set-Content -Path $o -Value $oc -NoNewline
-
-if (-not [regex]::IsMatch($oc, $networkPattern)) { throw "NetworkStartUp marker not found" }
-$networkReplacement = '$1OpenTTD_UWP_Log("before NetworkStartUp");' + $nl + '$1NetworkStartUp(); // initialize network-core' + $nl + '$1OpenTTD_UWP_Log("after NetworkStartUp");'
-$oc = [regex]::Replace($oc, $networkPattern, $networkReplacement, 1)
-$bootstrapPattern = '(?m)^([ \t]*)if \(!HandleBootstrap\(\)\) \{$'
-if (-not [regex]::IsMatch($oc, $bootstrapPattern)) { throw "HandleBootstrap marker not found" }
-$oc = [regex]::Replace($oc, $bootstrapPattern, '$1OpenTTD_UWP_Log("before HandleBootstrap");' + $nl + '$1if (!HandleBootstrap()) {', 1)
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
-$oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
-$oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
-Set-Content -Path $o -Value $oc -NoNewline
-
-    if (-not [regex]::IsMatch($source, $pattern)) { throw "Marco OpenTTD não encontrado como linha inteira: $needle" }
-    $replacement = '$1OpenTTD_UWP_Log("before ' + $label + '");' + $nl + '$1' + $needle + $nl + '$1OpenTTD_UWP_Log("after ' + $label + '");'
-    return [regex]::Replace($source, $pattern, $replacement, 1)
-}
-$oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
-$oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
-$oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
-$oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
-$oc = Add-LogAround $oc 'DEBUG(misc, 1, "Loading blitter...");' "blitter selection"
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(videodriver, Driver::DT_VIDEO);" "video driver selection"
-$networkPattern = '(?m)^([ \t]*)NetworkStartUp\(\); // initialize network-core$'
-if (-not [regex]::IsMatch($oc, $networkPattern)) { throw "NetworkStartUp marker not found" }
-$networkReplacement = '$1OpenTTD_UWP_Log("before NetworkStartUp");' + $nl + '$1NetworkStartUp(); // initialize network-core' + $nl + '$1OpenTTD_UWP_Log("after NetworkStartUp");'
-$oc = [regex]::Replace($oc, $networkPattern, $networkReplacement, 1)
-$bootstrapPattern = '(?m)^([ \t]*)if \(!HandleBootstrap\(\)\) \{$'
-if (-not [regex]::IsMatch($oc, $bootstrapPattern)) { throw "HandleBootstrap marker not found" }
-$oc = [regex]::Replace($oc, $bootstrapPattern, '$1OpenTTD_UWP_Log("before HandleBootstrap");' + $nl + '$1if (!HandleBootstrap()) {', 1)
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
-$oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
-$oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
-$oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
-Set-Content -Path $o -Value $oc -NoNewline
-
-
-# No build UWP ARM só compilar a camada Windows que foi adaptada; crashlog_win.cpp usa assembly x86.
+# O crashlog desktop usa assembly x86; o UWP ARM só precisa da camada Windows e dos stubs.
 $uwpWindowsCmake = @'
 add_files(
     win32.cpp
