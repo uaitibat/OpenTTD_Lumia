@@ -1,6 +1,10 @@
 $ErrorActionPreference = "Stop"
 
-$vc = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat"
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$vsDir = (& $vswhere -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1).Trim()
+if (-not $vsDir) { throw "vswhere não encontrou o Visual Studio" }
+$vc = Join-Path $vsDir "VC\Auxiliary\Build\vcvarsall.bat"
+Write-Host "vcvarsall: $vc"
 if (-not (Test-Path $vc)) { throw "vcvarsall.bat não encontrado: $vc" }
 if (-not $env:GITHUB_ENV) { throw "GITHUB_ENV não definido" }
 
