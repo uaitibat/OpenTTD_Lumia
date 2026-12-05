@@ -119,10 +119,16 @@ public:
 int main(Platform::Array<Platform::String^>^ args)
 {
     (void)args;
+
+    /* LogLine usa ApplicationData::Current e precisa do WinRT inicializado. */
+    HRESULT hr = Windows::Foundation::Initialize(RO_INIT_MULTITHREADED);
+    if (FAILED(hr)) {
+        OutputDebugStringA("WinRT initialization failed\n");
+        return static_cast<int>(hr);
+    }
     LogLine("main start");
 
     /* App UWP não-XAML: iniciar Windows Runtime e rodar o app. */
-    Windows::Foundation::Initialize(RO_INIT_MULTITHREADED);
     CoreApplication::Run(ref new OpenTTD::App());
 
     LogLine("main end");
