@@ -69,11 +69,22 @@ jobs:
           $env:PATH += ";C:\Program Files (x86)\Microsoft Visual Studio\Installer"
           $cmake = (Get-Command cmake -ErrorAction SilentlyContinue).Source
           if (-not $cmake) { $cmake = "C:\Program Files\CMake\bin\cmake.exe" }
-          Write-Host "::warning::MARKER cmake=$cmake pwd=$pwd"
+          $tc = Join-Path $env:GITHUB_WORKSPACE 'vcpkg\scripts\buildsystems\vcpkg.cmake'
+          $ninja = (Get-Command ninja -ErrorAction SilentlyContinue).Source
+          if (-not $ninja) {
+            foreach ($p in @("C:\Program Files\CMake\bin\ninja.exe", "C:\tools\ninja\ninja.exe")) {
+              if (Test-Path $p) { $ninja = $p; break }
+            }
+          }
+          Write-Host "::warning::MARKER cmake=$cmake ninja=$ninja toolchain=$tc existe=$(Test-Path $tc)"
+          if (-not (Test-Path $tc)) { Fail-Annotate 'toolchain ausente' ".toolchain: $tc" }
           New-Item -ItemType Directory -Force build | Out-Null
           cd build
           $out = (& $cmake ../openttd -G Ninja `
-            -DCMAKE_TOOLCHAIN_FILE="$env:GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" `
+            -DCMAKE_MAKE_PROGRAM=$ninja `
+            -DCMAKE_C_COMPILER=cl `
+            -DCMAKE_CXX_COMPILER=cl `
+            -DCMAKE_TOOLCHAIN_FILE="$tc" `
             -DVCPKG_TARGET_TRIPLET=arm-uwp `
             -DCMAKE_SYSTEM_NAME=WindowsStore `
             -DCMAKE_SYSTEM_VERSION=10.0.26100.0 `
