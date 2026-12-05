@@ -107,76 +107,15 @@ extern "C" int SDL_main(int argc, char *argv[])
     return r;
 }
 
-namespace OpenTTD {
-
-public ref class App sealed : public IFrameworkViewSource, public IFrameworkView
-{
-public:
-    // IFrameworkViewSource
-    virtual IFrameworkView ^ CreateView()
-    {
-        LogLine("OpenTTD::App::CreateView");
-        return this;
-    }
-
-    // IFrameworkView
-    virtual void Initialize(CoreApplicationView ^ applicationView)
-    {
-        LogLine("OpenTTD::App::Initialize");
-    }
-    virtual void SetWindow(CoreWindow ^ window)
-    {
-        LogLine("OpenTTD::App::SetWindow");
-        window->Activate();
-    }
-    virtual void Load(Platform::String ^ entryPoint)
-    {
-        LogLine("OpenTTD::App::Load");
-    }
-    virtual void Run()
-    {
-        LogLine("OpenTTD::App::Run");
-
-        static char progName[] = "openttd.exe";
-        char *argv[] = { progName, nullptr };
-        SDL_SetMainReady();
-        SDL_main(1, argv);
-
-        LogLine("OpenTTD::App::Run finished");
-    }
-    virtual void Uninitialize()
-    {
-        LogLine("OpenTTD::App::Uninitialize");
-    }
-};
-
-} // namespace OpenTTD
+extern "C" int SDL_WinRTRunApp(SDL_main_func mainFunction, void *reserved);
 
 [Platform::MTAThread]
 int main(Platform::Array<Platform::String^>^ args)
 {
     (void)args;
     LogLine("main entered");
-
-    /* App UWP não-XAML: inicializar WinRT e iniciar o app. */
-    HRESULT hr = Windows::Foundation::Initialize(RO_INIT_MULTITHREADED);
-    if (FAILED(hr)) {
-        LogLine("WinRT initialization failed");
-        return static_cast<int>(hr);
-    }
-    LogLine("WinRT initialized; entering CoreApplication::Run");
-
-    try {
-        CoreApplication::Run(ref new OpenTTD::App());
-    } catch (Platform::Exception ^e) {
-        LogLine("CoreApplication::Run threw a Platform::Exception");
-        OutputDebugStringW(e->Message->Data());
-        return static_cast<int>(e->HResult);
-    } catch (...) {
-        LogLine("CoreApplication::Run threw an unknown native exception");
-        return -1;
-    }
-
-    LogLine("main end");
-    return 0;
+    LogLine("entering SDL_WinRTRunApp");
+    int result = SDL_WinRTRunApp(SDL_main, nullptr);
+    LogLine("SDL_WinRTRunApp returned");
+    return result;
 }
