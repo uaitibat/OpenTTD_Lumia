@@ -1,4 +1,5 @@
 $ErrorActionPreference = "Stop"
+function Fail([string]$m) { Write-Host "::error::host-tools: $m"; exit 1 }
 
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $vsDir = (& $vswhere -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1).Trim()
@@ -19,14 +20,18 @@ $lines = @(
     ('cmake --build . --config Release >> "{1}" 2>&1' -f $log)
 )
 ($lines -join "`r`n") + "`r`n" | Set-Content -Path $bat -Encoding ASCII -NoNewline
-& cmd /c $bat | Out-Null
+try {
+    & cmd /c $bat | Out-Null
+}
+catch {
+    Fail "excecao: $($_.Exception.Message)"
+}
 
-$out = (Get-Content $log -ErrorAction SilentlyContinue | Out-String)
+$out = ((Get-Content $log -ErrorAction SilentlyContinue) -join "`n")
 Write-Host $out
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $hostDir "strgen.cmake"))) {
     $tail = ($out -replace "`r", '' -replace "`n", ' | ')
     if ($tail.Length -gt 1500) { $tail = $tail.Substring($tail.Length - 1500) }
-    Write-Host "::error::host-tools: $tail"
-    exit 1
+    Fail "exit=$LASTEXITCODE strgen=$(Test-Path (Join-Path $hostDir 'strgen.cmake')) tail=$tail"
 }
 Write-Host "::warning::MARKER host-tools: strgen.cmake gerado"
