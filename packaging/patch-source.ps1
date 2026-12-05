@@ -30,5 +30,13 @@ $s = $s -replace '(?m)^#\tdefine _WIN32_WINDOWS 0x501.*$', "#`tdefine _WIN32_WIN
 $s = $s -replace '(?m)^#\tdefine WINVER 0x0501.*$', "#`tdefine WINVER 0x0A00 // Windows 10"
 Set-Content -Path $h -Value $s -NoNewline
 
+# DirectMusic / win32 MIDI não existem no UWP
+$m = "openttd/src/music/CMakeLists.txt"
+$mc = Get-Content $m -Raw
+$mc = $mc.Replace("        CONDITION WIN32`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`n")
+$mc = $mc.Replace("        CONDITION WIN32`r`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`r`n")
+Set-Content -Path $m -Value $mc -NoNewline
+
 Write-Host "Patch aplicado. winmm/imm32 removidos: $(-not $c.Contains('        imm32'))"
+Write-Host "dmusic desabilitado: $($mc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "stdafx.h NTDDI_WIN10: $($s.Contains('NTDDI_WIN10'))"
