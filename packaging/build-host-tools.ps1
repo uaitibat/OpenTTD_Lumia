@@ -28,6 +28,9 @@ catch {
 }
 
 $out = ((Get-Content $log -ErrorAction SilentlyContinue) -join "`n")
+if ($env:GITHUB_STEP_SUMMARY) {
+    Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### host-tools`n`````$out`````"
+}
 Write-Host $out
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $hostDir "strgen.cmake"))) {
     $tail = ($out -replace "`r", '' -replace "`n", ' | ')
