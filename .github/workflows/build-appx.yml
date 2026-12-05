@@ -48,6 +48,21 @@ jobs:
               uwp_stubs.cpp
           )
           '@
+          $stubs = @'
+          #include "../../stdafx.h"
+          #include "../../crashlog.h"
+          #include "../../fontcache.h"
+
+          class MissingGlyphSearcher;
+          bool _window_maximize = false;
+          bool _dedicated_forks = false;
+
+          void CrashLog::InitialiseCrashLog() {}
+          void CrashLog::InitThread() {}
+          void LoadWin32Font(FontSize) {}
+          bool SetFallbackFont(FreeTypeSettings *, const char *, int, MissingGlyphSearcher *) { return false; }
+          '@
+          Set-Content -Path openttd/src/os/windows/uwp_stubs.cpp -Value $stubs -NoNewline
           Set-Content -Path openttd/src/os/windows/CMakeLists.txt -Value $cmake -NoNewline
           Write-Host "UWP Windows source list:"
           Get-Content openttd/src/os/windows/CMakeLists.txt
