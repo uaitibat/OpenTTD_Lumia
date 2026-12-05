@@ -17,10 +17,10 @@ $c = $c.Replace("if(MSVC)`n    # Add DPI manifest", "if(MSVC AND NOT WINDOWS_STO
 
 # Garante a partição de API UWP / Windows 10.
 $old = "if(WIN32)`r`n    add_definitions(`r`n        -DUNICODE"
-$new = "if(WIN32)`r`n    if(WINDOWS_STORE)`r`n        add_definitions(-DWINAPI_FAMILY=WINAPI_FAMILY_APP -D_WIN32_WINNT=0x0A00)`r`n    endif()`r`n    add_definitions(`r`n        -DUNICODE"
+$new = "if(WIN32)`r`n    if(WINDOWS_STORE)`r`n        add_definitions(-DWINAPI_FAMILY=WINAPI_FAMILY_APP -D_WIN32_WINNT=0x0A00 -DOTTD_UWP)`r`n    endif()`r`n    add_definitions(`r`n        -DUNICODE"
 $c = $c.Replace($old, $new)
 $old = "if(WIN32)`n    add_definitions(`n        -DUNICODE"
-$new = "if(WIN32)`n    if(WINDOWS_STORE)`n        add_definitions(-DWINAPI_FAMILY=WINAPI_FAMILY_APP -D_WIN32_WINNT=0x0A00)`n    endif()`n    add_definitions(`n        -DUNICODE"
+$new = "if(WIN32)`n    if(WINDOWS_STORE)`n        add_definitions(-DWINAPI_FAMILY=WINAPI_FAMILY_APP -D_WIN32_WINNT=0x0A00 -DOTTD_UWP)`n    endif()`n    add_definitions(`n        -DUNICODE"
 $c = $c.Replace($old, $new)
 
 # Uniscribe (usp10) não está disponível no UWP
@@ -371,18 +371,182 @@ $sc = $sc.Replace("GameSizeChanged();", 'OpenTTD_UWP_Log("GameSizeChanged begin"
 $sc = $sc.Replace("MarkWholeScreenDirty();", 'OpenTTD_UWP_Log("MarkWholeScreenDirty begin");' + $nl + 'MarkWholeScreenDirty();' + $nl + 'OpenTTD_UWP_Log("MarkWholeScreenDirty returned");')
 $sc = $sc.Replace("SDL_StopTextInput();", 'OpenTTD_UWP_Log("SDL_StopTextInput begin");' + $nl + 'SDL_StopTextInput();' + $nl + 'OpenTTD_UWP_Log("SDL_StopTextInput returned");')
 Set-Content -Path $sv -Value $sc -NoNewline
-# Instrumenta o backend de superfície SDL, chamado por ClientSizeChanged.
+# O SDL no Windows Runtime não oferece SDL_GetWindowSurface.
+# O backend UWP usa uma superfície de memória e apresenta os pixels por textura SDL.
 $sd = "openttd/src/video/sdl2_default_v.cpp"
 $sdc = Get-Content $sd -Raw
 $sdc = $sdc.Replace('#include "../safeguards.h"', '#include "../safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
-$sdc = $sdc.Replace("_sdl_real_surface = SDL_GetWindowSurface(this->sdl_window);", 'OpenTTD_UWP_Log("SDL_GetWindowSurface begin");' + $nl + '_sdl_real_surface = SDL_GetWindowSurface(this->sdl_window);' + $nl + 'OpenTTD_UWP_Log("SDL_GetWindowSurface returned");')
-$sdc = $sdc.Replace("if (_sdl_real_surface == nullptr) usererror(", 'if (_sdl_real_surface == nullptr) { OpenTTD_UWP_Log("SDL window surface is null"); OpenTTD_UWP_Log(SDL_GetError()); usererror(')
-$sdc = $sdc.Replace('usererror("SDL2: Couldn''t get window surface: %s", SDL_GetError());', 'usererror("SDL2: Couldn''t get window surface: %s", SDL_GetError()); }')
-$sdc = $sdc.Replace("_screen.dst_ptr = this->GetVideoPointer();", 'OpenTTD_UWP_Log("SDL backing store pointer begin");' + $nl + '_screen.dst_ptr = this->GetVideoPointer();' + $nl + 'OpenTTD_UWP_Log("SDL backing store pointer returned");')
-$sdc = $sdc.Replace("this->MakePalette();", 'OpenTTD_UWP_Log("SDL MakePalette begin");' + $nl + 'this->MakePalette();' + $nl + 'OpenTTD_UWP_Log("SDL MakePalette returned");')
+$sdc = $sdc.Replace("static SDL_Palette *_sdl_palette;", "static SDL_Palette *_sdl_palette;" + $nl + "#if defined(OTTD_UWP)" + $nl + "static SDL_Renderer *_uwp_renderer;" + $nl + "static SDL_Texture *_uwp_texture;" + $nl + "static Uint32 _uwp_texture_format = SDL_PIXELFORMAT_ARGB8888;" + $nl + "#endif")
+
+function Wrap-CppFunctionForUwp([string]$source, [string]$signature, [string]$uwpDefinition) {
+    $start = $source.IndexOf($signature)
+    if ($start -lt 0) { throw "Função C++ não encontrada: $signature" }
+    $open = $source.IndexOf("{", $start)
+    if ($open -lt 0) { throw "Abertura de função não encontrada: $signature" }
+    $depth = 0
+    $close = -1
+    for ($pos = $open; $pos -lt $source.Length; $pos++) {
+        if ($source[$pos] -eq "{") {
+            $depth++
+        } elseif ($source[$pos] -eq "}") {
+            $depth--
+            if ($depth -eq 0) { $close = $pos; break }
+        }
+    }
+    if ($close -lt 0) { throw "Fechamento de função não encontrado: $signature" }
+    $original = $source.Substring($start, $close - $start + 1)
+    $wrapped = "#if defined(OTTD_UWP)" + $nl + $uwpDefinition.Trim() + $nl + "#else" + $nl + $original + $nl + "#endif"
+    return $source.Substring(0, $start) + $wrapped + $source.Substring($close + 1)
+}
+
+$uwpPaint = @'
+void VideoDriver_SDL_Default::Paint()
+{
+    PerformanceMeasurer framerate(PFE_VIDEO);
+    if (IsEmptyRect(this->dirty_rect) && _cur_palette.count_dirty == 0) return;
+
+    bool palette_changed = _cur_palette.count_dirty != 0;
+    if (palette_changed) {
+        Blitter *blitter = BlitterFactory::GetCurrentBlitter();
+        switch (blitter->UsePaletteAnimation()) {
+            case Blitter::PALETTE_ANIMATION_VIDEO_BACKEND:
+                this->UpdatePalette();
+                break;
+            case Blitter::PALETTE_ANIMATION_BLITTER:
+                blitter->PaletteAnimate(this->local_palette);
+                break;
+            case Blitter::PALETTE_ANIMATION_NONE:
+                break;
+            default:
+                NOT_REACHED();
+        }
+        _cur_palette.count_dirty = 0;
+        if (_sdl_surface != _sdl_real_surface) {
+            this->dirty_rect.left = 0;
+            this->dirty_rect.top = 0;
+            this->dirty_rect.right = static_cast<int>(_screen.width);
+            this->dirty_rect.bottom = static_cast<int>(_screen.height);
+        }
+    }
+
+    SDL_Rect r = { this->dirty_rect.left, this->dirty_rect.top, this->dirty_rect.right - this->dirty_rect.left, this->dirty_rect.bottom - this->dirty_rect.top };
+    if (!IsEmptyRect(this->dirty_rect)) {
+        if (_sdl_surface != _sdl_real_surface && SDL_BlitSurface(_sdl_surface, &r, _sdl_real_surface, &r) != 0) {
+            OpenTTD_UWP_Log("SDL_BlitSurface failed");
+            OpenTTD_UWP_Log(SDL_GetError());
+            return;
+        }
+        const Uint8 *pixels = static_cast<const Uint8 *>(_sdl_real_surface->pixels);
+        pixels += r.y * _sdl_real_surface->pitch + r.x * 4;
+        if (SDL_UpdateTexture(_uwp_texture, &r, pixels, _sdl_real_surface->pitch) != 0) {
+            OpenTTD_UWP_Log("SDL_UpdateTexture failed");
+            OpenTTD_UWP_Log(SDL_GetError());
+            return;
+        }
+    }
+
+    if (SDL_RenderClear(_uwp_renderer) != 0) {
+        OpenTTD_UWP_Log("SDL_RenderClear failed");
+        OpenTTD_UWP_Log(SDL_GetError());
+        return;
+    }
+    if (SDL_RenderCopy(_uwp_renderer, _uwp_texture, nullptr, nullptr) != 0) {
+        OpenTTD_UWP_Log("SDL_RenderCopy failed");
+        OpenTTD_UWP_Log(SDL_GetError());
+        return;
+    }
+    SDL_RenderPresent(_uwp_renderer);
+    this->dirty_rect = {};
+}
+'@
+
+$uwpAllocate = @'
+bool VideoDriver_SDL_Default::AllocateBackingStore(int w, int h, bool force)
+{
+    int bpp = BlitterFactory::GetCurrentBlitter()->GetScreenDepth();
+    OpenTTD_UWP_Log("UWP SDL renderer setup begin");
+
+    if (_uwp_renderer == nullptr) {
+        _uwp_renderer = SDL_CreateRenderer(this->sdl_window, -1, SDL_RENDERER_ACCELERATED);
+        if (_uwp_renderer == nullptr) {
+            OpenTTD_UWP_Log("SDL_CreateRenderer failed");
+            OpenTTD_UWP_Log(SDL_GetError());
+            usererror("SDL2: Couldn't create a UWP renderer: %s", SDL_GetError());
+        }
+        SDL_RendererInfo renderer_info = {};
+        if (SDL_GetRendererInfo(_uwp_renderer, &renderer_info) == 0 && renderer_info.name != nullptr) {
+            OpenTTD_UWP_Log(renderer_info.name);
+        }
+        SDL_SetRenderDrawColor(_uwp_renderer, 0, 0, 0, 255);
+    }
+
+    if (!force && _sdl_real_surface != nullptr && w == _sdl_real_surface->w && h == _sdl_real_surface->h) return false;
+
+    if (_uwp_texture != nullptr) {
+        SDL_DestroyTexture(_uwp_texture);
+        _uwp_texture = nullptr;
+    }
+    if (_sdl_surface == _sdl_real_surface) _sdl_surface = nullptr;
+    if (_sdl_rgb_surface != nullptr) {
+        SDL_FreeSurface(_sdl_rgb_surface);
+        _sdl_rgb_surface = nullptr;
+    }
+    if (_sdl_real_surface != nullptr) {
+        SDL_FreeSurface(_sdl_real_surface);
+        _sdl_real_surface = nullptr;
+    }
+
+    _uwp_texture_format = SDL_PIXELFORMAT_ARGB8888;
+    _uwp_texture = SDL_CreateTexture(_uwp_renderer, _uwp_texture_format, SDL_TEXTUREACCESS_STREAMING, w, h);
+    if (_uwp_texture == nullptr) {
+        OpenTTD_UWP_Log("SDL_CreateTexture ARGB8888 failed");
+        OpenTTD_UWP_Log(SDL_GetError());
+        _uwp_texture_format = SDL_PIXELFORMAT_ABGR8888;
+        _uwp_texture = SDL_CreateTexture(_uwp_renderer, _uwp_texture_format, SDL_TEXTUREACCESS_STREAMING, w, h);
+    }
+    if (_uwp_texture == nullptr) {
+        OpenTTD_UWP_Log("SDL_CreateTexture ABGR8888 failed");
+        OpenTTD_UWP_Log(SDL_GetError());
+        usererror("SDL2: Couldn't create a UWP texture: %s", SDL_GetError());
+    }
+    SDL_SetTextureBlendMode(_uwp_texture, SDL_BLENDMODE_NONE);
+
+    _sdl_real_surface = SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, _uwp_texture_format);
+    if (_sdl_real_surface == nullptr) {
+        OpenTTD_UWP_Log("SDL_CreateRGBSurfaceWithFormat failed");
+        OpenTTD_UWP_Log(SDL_GetError());
+        usererror("SDL2: Couldn't allocate UWP texture buffer: %s", SDL_GetError());
+    }
+
+    if (bpp == 8) {
+        _sdl_rgb_surface = SDL_CreateRGBSurface(0, w, h, 8, 0, 0, 0, 0);
+        if (_sdl_rgb_surface == nullptr) {
+            OpenTTD_UWP_Log("SDL_CreateRGBSurface 8bpp failed");
+            OpenTTD_UWP_Log(SDL_GetError());
+            usererror("SDL2: Couldn't allocate 8bpp shadow surface: %s", SDL_GetError());
+        }
+        _sdl_surface = _sdl_rgb_surface;
+    } else if (bpp == 32) {
+        _sdl_surface = _sdl_real_surface;
+    } else {
+        OpenTTD_UWP_Log("unsupported UWP blitter depth");
+        usererror("SDL2: UWP renderer requires an 8bpp or 32bpp blitter");
+    }
+
+    this->dirty_rect = {};
+    _screen.width = _sdl_surface->w;
+    _screen.height = _sdl_surface->h;
+    _screen.pitch = _sdl_surface->pitch / (bpp / 8);
+    _screen.dst_ptr = this->GetVideoPointer();
+    this->MakePalette();
+    OpenTTD_UWP_Log("UWP SDL renderer setup returned");
+    return true;
+}
+'@
+
+$sdc = Wrap-CppFunctionForUwp $sdc "void VideoDriver_SDL_Default::Paint()" $uwpPaint
+$sdc = Wrap-CppFunctionForUwp $sdc "bool VideoDriver_SDL_Default::AllocateBackingStore(int w, int h, bool force)" $uwpAllocate
 Set-Content -Path $sd -Value $sdc -NoNewline
-
-
 
 # Reafirma e valida a lista ARM depois de aplicar todos os diagnósticos.
 $windowsCmakePath = "openttd/src/os/windows/CMakeLists.txt"
