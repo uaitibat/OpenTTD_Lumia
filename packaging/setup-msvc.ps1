@@ -14,22 +14,41 @@ try {
     if (-not (Test-Path $vc)) { Fail "vcvarsall.bat não encontrado: $vc" }
     if (-not $env:GITHUB_ENV) { Fail "GITHUB_ENV não definido" }
 
-    # UWP ARM32 (host x86 -> alvo arm), toolset v142
     $tmp = $env:RUNNER_TEMP
     $bat = Join-Path $tmp "ottd_vcvars.bat"
     $out = Join-Path $tmp "ottd_env.txt"
-    @(
-        '@echo off'
-        ('call "{0}" x86_arm uwp -vcvars_ver=14.29' -f $vc)
-        ('set > "{0}"' -f $out)
-    ) | Set-Content -Path $bat -Encoding ASCII
-    & cmd /c $bat | Out-Null
-    if (-not (Test-Path $out)) { Fail "arquivo de ambiente não gerado" }
 
-    $raw = Get-Content $out
-    Write-Host "::warning::setup-msvc: linhas=$($raw.Count) primeiras=$(($raw | Select-Object -First 3) -join ' | ')"
+    $combos = @(
+        'x86_arm uwp -vcvars_ver=14.29',
+        'x86_arm uwp',
+        'x86_arm -vcvars_ver=14.29',
+        'x86_arm',
+        'amd64_arm uwp -vcvars_ver=14.29',
+        'amd64_arm uwp',
+        'arm uwp -vcvars_ver=14.29',
+        'arm uwp'
+    )
 
-    $keep = '^(PATH|INCLUDE|LIB|LIBPATH|VSINSTALLDIR|VCINSTALLDIR|VCToolsInstallDir|VSCMD_VER|VSCMD_ARG_TGT_ARCH|VSCMD_ARG_HOST_ARCH|WindowsSdkDir|WindowsSDKVersion|WindowsSdkVerBinPath|WindowsSDKLibVersion|UCRTSDKDIR|UniversalCRTSdkDir|UniversalCRTSdkDir_10|Platform|DevEnvDir|FrameworkDir|FrameworkVersion|LINK)$'
+    $chosen = $null
+    $raw = @()
+    $tried = @()
+    foreach ($c in $combos) {
+        @(
+            '@echo off'
+            ('call "{0}" {1}' -f $vc, $c)
+            ('set > "{0}"' -f $out)
+        ) | Set-Content -Path $bat -Encoding ASCII
+        Remove-Item $out -Force -ErrorAction SilentlyContinue
+        & cmd /c $bat | Out-Null
+        $candidate = @(Get-Content $out -ErrorAction SilentlyContinue)
+        $hasInclude = ($candidate | Where-Object { $_ -match '^INCLUDE=' }).Count -gt 0
+        $tried += "$c=$hasInclude"
+        if ($hasInclude) { $chosen = $c; $raw = $candidate; break }
+    }
+    Write-Host "::warning::setup-msvc: testados=$($tried -join ' | ') escolhido=$chosen"
+    if (-not $chosen) { Fail "nenhuma combinacao vcvarsall definiu INCLUDE" }
+
+    $keep = '^(Path|INCLUDE|LIB|LIBPATH|VSINSTALLDIR|VCINSTALLDIR|VCToolsInstallDir|VSCMD_VER|VSCMD_ARG_TGT_ARCH|VSCMD_ARG_HOST_ARCH|WindowsSdkDir|WindowsSDKVersion|WindowsSdkVerBinPath|WindowsSDKLibVersion|UCRTSDKDIR|UniversalCRTSdkDir|UniversalCRTSdkDir_10|Platform|DevEnvDir|FrameworkDir|FrameworkVersion|LINK)$'
 
     $count = 0
     $names = @()
@@ -44,10 +63,8 @@ try {
             }
         }
     }
-    $erros = ($raw | Where-Object { $_ -match '(?i)error|invalid' } | Select-Object -First 3) -join ' | '
-    Write-Host "::warning::setup-msvc: nomes=$($names -join ',') erros=$erros"
+    Write-Host "::warning::setup-msvc: exportadas=$count nomes=$($names -join ',')"
     if ($count -lt 3) { Fail "poucas variaveis exportadas ($count)" }
-    Write-Host "::warning::setup-msvc: exportadas $count variaveis"
 }
 catch {
     Fail "excecao: $($_.Exception.Message)"
