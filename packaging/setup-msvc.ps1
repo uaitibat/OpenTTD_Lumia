@@ -35,8 +35,9 @@ try {
     foreach ($line in $raw) {
         if ($line -match '^([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
             $name = $Matches[1]
-            if ($name -match $keep -and $Matches[2]) {
-                Add-Content -Path $env:GITHUB_ENV -Value "$name=$($Matches[2])"
+            $value = $Matches[2]
+            if ($name -match $keep -and $value) {
+                Add-Content -Path $env:GITHUB_ENV -Value "$name=$value"
                 $count++
             }
         }
