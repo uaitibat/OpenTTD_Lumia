@@ -1,5 +1,9 @@
 /*
  * Entry point para app UWP não-XAML usando SDL2 (C++/CX, compilado com /ZW).
+ *
+ * Correções:
+ *  - main() precisa chamar CoreApplication::Run(ref new App) num app UWP não-XAML.
+ *  - Nunca chamar openttd_main(0, nullptr): GetOptData faz argv+1 e lê argv[0].
  */
 #include <fstream>
 #include <string>
@@ -9,7 +13,12 @@
 #undef main
 #endif
 
+#include <windows.h>
+#include <wrl.h>
+#include <roapi.h>
+
 using namespace Windows::ApplicationModel::Core;
+using namespace Windows::Foundation;
 using namespace Windows::Storage;
 using namespace Windows::UI::Core;
 
@@ -30,15 +39,19 @@ int openttd_main(int argc, char ** const argv);
 extern "C" int SDL_main(int argc, char *argv[])
 {
     LogLine("SDL_main start");
+
+    /* OpenTTD faz GetOptData(argc - 1, argv + 1, ...) e lê argv[0].
+     * Sem pelo menos 1 argumento válido (nome do programa) o app crasha. */
+    if (argc <= 0 || argv == nullptr) {
+        static char progName[] = "openttd.exe";
+        char *fallbackArgv[] = { progName, nullptr };
+        argc = 1;
+        argv = fallbackArgv;
+    }
+
     int r = openttd_main(argc, argv);
     LogLine("openttd_main returned");
     return r;
-}
-
-int main(Platform::Array<Platform::String^>^ args)
-{
-    (void)args;
-    return 0;
 }
 
 namespace OpenTTD {
@@ -70,7 +83,11 @@ public:
     virtual void Run()
     {
         LogLine("OpenTTD::App::Run");
-        SDL_main(0, nullptr);
+
+        static char progName[] = "openttd.exe";
+        char *argv[] = { progName, nullptr };
+        SDL_main(1, argv);
+
         LogLine("OpenTTD::App::Run finished");
     }
     virtual void Uninitialize()
@@ -80,3 +97,16 @@ public:
 };
 
 } // namespace OpenTTD
+
+int main(Platform::Array<Platform::String^>^ args)
+{
+    (void)args;
+    LogLine("main start");
+
+    /* App UWP não-XAML: iniciar Windows Runtime e rodar o app. */
+    Windows::Foundation::Initialize(RO_INIT_MULTITHREADED);
+    CoreApplication::Run(ref new OpenTTD::App());
+
+    LogLine("main end");
+    return 0;
+}
