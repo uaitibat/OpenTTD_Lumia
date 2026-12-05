@@ -5,6 +5,9 @@
 #include <string>
 
 #include "SDL_main.h"
+#ifdef main
+#undef main
+#endif
 
 using namespace Windows::ApplicationModel::Core;
 using namespace Windows::Storage;
