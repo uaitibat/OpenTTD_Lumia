@@ -179,6 +179,8 @@ $vc = $vc.Replace("        CONDITION OPENGL_FOUND`n", "        CONDITION OPENGL_
 $vc = $vc.Replace("        CONDITION OPENGL_FOUND`r`n", "        CONDITION OPENGL_FOUND AND NOT WINDOWS_STORE`r`n")
 $vc = $vc.Replace("        CONDITION WIN32`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`n")
 $vc = $vc.Replace("        CONDITION WIN32`r`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`r`n")
+$vc = $vc.Replace("        CONDITION SDL2_FOUND AND OPENGL_FOUND`n", "        CONDITION SDL2_FOUND AND OPENGL_FOUND AND NOT WINDOWS_STORE`n")
+$vc = $vc.Replace("        CONDITION SDL2_FOUND AND OPENGL_FOUND`r`n", "        CONDITION SDL2_FOUND AND OPENGL_FOUND AND NOT WINDOWS_STORE`r`n")
 Set-Content -Path $v -Value $vc -NoNewline
 
 # Áudio waveout (winmm) fora do UWP
