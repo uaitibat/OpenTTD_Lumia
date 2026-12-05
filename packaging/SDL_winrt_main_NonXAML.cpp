@@ -32,6 +32,12 @@ extern "C" int SDL_main(int argc, char *argv[])
     return r;
 }
 
+int main(int argc, char *argv[])
+{
+    (void)argc; (void)argv;
+    return 0;
+}
+
 namespace OpenTTD {
 
 public ref class App sealed : public IFrameworkViewSource, public IFrameworkView
