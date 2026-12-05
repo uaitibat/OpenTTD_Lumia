@@ -274,3 +274,124 @@ add_files(
 if ($vc -notmatch $dedicatedPattern) { throw "Bloco de video dedicado não encontrado para patch UWP" }
 $vc = [regex]::Replace($vc, $dedicatedPattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $dedicatedReplacement.TrimEnd() })
 Set-Content -Path $v -Value $vc -NoNewline
+
+
+# Instrumenta as fases de openttd_main no pacote UWP para identificar fechamentos precoces.
+$o = "openttd/src/openttd.cpp"
+$oc = Get-Content $o -Raw
+$nl = [Environment]::NewLine
+$decl = @'
+extern "C" void OpenTTD_UWP_Log(const char *);
+'@ + $nl
+$signature = "int openttd_main(int argc, char *argv[])" + $nl + "{"
+if (-not $oc.Contains($signature)) { throw "openttd_main não encontrado para diagnóstico" }
+$entry = @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("openttd_main entered");
+#endif
+'@
+$oc = $oc.Replace($signature, $decl + $signature + $nl + $entry.TrimEnd())
+
+$oc = $oc.Replace("LoadFromConfig(true);", @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("before LoadFromConfig");
+#endif
+    LoadFromConfig(true);
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("after LoadFromConfig");
+#endif
+'@.TrimEnd())
+$oc = $oc.Replace("InitializeLanguagePacks();", @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("before InitializeLanguagePacks");
+#endif
+    InitializeLanguagePacks();
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("after InitializeLanguagePacks");
+#endif
+'@.TrimEnd())
+$oc = $oc.Replace("InitFreeType(false);", @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("before InitFreeType");
+#endif
+    InitFreeType(false);
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("after InitFreeType");
+#endif
+'@.TrimEnd())
+$oc = $oc.Replace("InitWindowSystem();", @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("before InitWindowSystem");
+#endif
+    InitWindowSystem();
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("after InitWindowSystem");
+#endif
+'@.TrimEnd())
+$oc = $oc.Replace('    DEBUG(misc, 1,', @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("before blitter selection");
+#endif
+    DEBUG(misc, 1,
+'@.TrimEnd())
+$oc = $oc.Replace("DriverFactoryBase::SelectDriver(videodriver, Driver::DT_VIDEO);", @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("before video driver selection");
+#endif
+    DriverFactoryBase::SelectDriver(videodriver, Driver::DT_VIDEO);
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("after video driver selection");
+#endif
+'@.TrimEnd())
+$oc = $oc.Replace("NetworkStartUp(); // initialize network-core", @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("before NetworkStartUp");
+#endif
+    NetworkStartUp(); // initialize network-core
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("after NetworkStartUp");
+#endif
+'@.TrimEnd())
+$oc = $oc.Replace("if (!HandleBootstrap()) {", @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("before HandleBootstrap");
+#endif
+    if (!HandleBootstrap()) {
+'@.TrimEnd())
+$oc = $oc.Replace("DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);", @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("before sound driver selection");
+#endif
+    DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("after sound driver selection");
+#endif
+'@.TrimEnd())
+$oc = $oc.Replace("DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);", @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("before music driver selection");
+#endif
+    DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("after music driver selection");
+#endif
+'@.TrimEnd())
+$oc = $oc.Replace("LoadIntroGame(false);", @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("before LoadIntroGame");
+#endif
+    LoadIntroGame(false);
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("after LoadIntroGame");
+#endif
+'@.TrimEnd())
+$oc = $oc.Replace("VideoDriver::GetInstance()->MainLoop();", @'
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("entering VideoDriver MainLoop");
+#endif
+    VideoDriver::GetInstance()->MainLoop();
+#if defined(WINDOWS_STORE)
+    OpenTTD_UWP_Log("VideoDriver MainLoop returned");
+#endif
+'@.TrimEnd())
+Set-Content -Path $o -Value $oc -NoNewline
