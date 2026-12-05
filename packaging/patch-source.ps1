@@ -154,8 +154,8 @@ $snd = "openttd/src/sound/CMakeLists.txt"
 $sc = Get-Content $snd -Raw
 $sc = $sc.Replace("        CONDITION WIN32`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`n")
 $sc = $sc.Replace("        CONDITION WIN32`r`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`r`n")
-$sc = $sc.Replace("        CONDITION XAUDIO2_FOUND`n", "        CONDITION XAUDIO2_FOUND AND NOT WINDOWS_STORE`n")
-$sc = $sc.Replace("        CONDITION XAUDIO2_FOUND`r`n", "        CONDITION XAUDIO2_FOUND AND NOT WINDOWS_STORE`r`n")
+$sc = $sc.Replace("        CONDITION WIN32 AND XAUDIO2_FOUND`n", "        CONDITION WIN32 AND XAUDIO2_FOUND AND NOT WINDOWS_STORE`n")
+$sc = $sc.Replace("        CONDITION WIN32 AND XAUDIO2_FOUND`r`n", "        CONDITION WIN32 AND XAUDIO2_FOUND AND NOT WINDOWS_STORE`r`n")
 Set-Content -Path $snd -Value $sc -NoNewline
 
 Write-Host "Patch aplicado. winmm/imm32 removidos: $(-not $c.Contains('        imm32'))"
