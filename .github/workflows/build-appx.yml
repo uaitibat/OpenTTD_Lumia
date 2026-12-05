@@ -39,6 +39,19 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v3
 
+      - name: Diagnose vcvarsall
+        shell: pwsh
+        run: |
+          $vc = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat"
+          $combos = @('x86_arm','x86_arm uwp','x86_arm uwp -vcvars_ver=14.29','amd64_arm','amd64_arm uwp','amd64_arm uwp -vcvars_ver=14.29','arm','arm uwp')
+          $res = @()
+          foreach ($c in $combos) {
+            $o = (cmd /c "`"$vc`" $c 2>&1" | Out-String)
+            $ok = if ($o -match 'Invalid argument|ERROR') { 'BAD' } else { 'OK' }
+            $res += "$c=$ok"
+          }
+          Write-Host "::warning::vcvarsall: $($res -join ' | ')"
+
       - name: Bootstrap vcpkg
         shell: pwsh
         run: |
