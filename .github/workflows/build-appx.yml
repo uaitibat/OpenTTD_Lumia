@@ -32,10 +32,14 @@ jobs:
       - name: Patch source for UWP
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Continue'
+          $ErrorActionPreference = 'Stop'
           . ./packaging/annotate.ps1
-          $out = (./packaging/patch-source.ps1 2>&1 | Out-String)
-          Write-Host $out
+          try {
+            $out = (& ./packaging/patch-source.ps1 2>&1 | Out-String)
+            Write-Host $out
+          } catch {
+            Fail-Annotate 'patch' ($_ | Out-String)
+          }
           if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'patch' $out }
 
       - name: Restrict Windows sources for ARM UWP
@@ -45,6 +49,8 @@ jobs:
           add_files(
               win32.cpp
               win32.h
+              string_uniscribe.cpp
+              string_uniscribe.h
               uwp_stubs.cpp
           )
           '@
@@ -88,7 +94,7 @@ jobs:
 
           Write-Host "UWP Windows source list:"
           Get-Content openttd/src/os/windows/CMakeLists.txt
-          if (Select-String -Path openttd/src/os/windows/CMakeLists.txt -Pattern 'crashlog_win.cpp|string_uniscribe.cpp') { throw 'Desktop-only Windows sources remain in ARM build' }
+          if (Select-String -Path openttd/src/os/windows/CMakeLists.txt -Pattern 'crashlog_win.cpp') { throw 'Desktop crashlog source remains in ARM build' }
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v3
