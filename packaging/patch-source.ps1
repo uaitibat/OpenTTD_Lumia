@@ -241,3 +241,35 @@ Write-Host "uniscribe fora: $($oc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "stubs UWP em win32.cpp: $($wc.Contains('WINDOWS_STORE'))"
 Write-Host "dmusic desabilitado: $($mc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "stdafx.h NTDDI_WIN10: $($s.Contains('NTDDI_WIN10'))"
+
+
+# APIs de console desktop não são implementadas pelo contrato UWP no Windows 10 Mobile.
+# Remove CreateConsole (inclui GetConsoleScreenBufferInfo/SetConsoleScreenBufferSize).
+$w = "openttd/src/os/windows/win32.cpp"
+$wc = Get-Content $w -Raw
+$consolePattern = '(?s)void CreateConsole\(\)\s*\{.*?(?=\r?\n/\*\*\s*Temporary pointer to get the help message)'
+if ($wc -notmatch $consolePattern) { throw "CreateConsole não encontrado para patch UWP" }
+$wc = [regex]::Replace($wc, $consolePattern, "void CreateConsole() {}")
+Set-Content -Path $w -Value $wc -NoNewline
+
+# O driver dedicado usa SetConsoleTitleW; não é suportado em UWP/Windows Mobile.
+$v = "openttd/src/video/CMakeLists.txt"
+$vc = Get-Content $v -Raw
+$dedicatedPattern = '(?s)add_files\(\s*dedicated_v\.cpp\s+dedicated_v\.h\s+null_v\.cpp\s+null_v\.h\s+video_driver\.cpp\s+video_driver\.hpp\s*\)'
+$dedicatedReplacement = @"
+add_files(
+    dedicated_v.cpp
+    dedicated_v.h
+    CONDITION NOT WINDOWS_STORE
+)
+
+add_files(
+    null_v.cpp
+    null_v.h
+    video_driver.cpp
+    video_driver.hpp
+)
+"@
+if ($vc -notmatch $dedicatedPattern) { throw "Bloco de video dedicado não encontrado para patch UWP" }
+$vc = [regex]::Replace($vc, $dedicatedPattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $dedicatedReplacement.TrimEnd() })
+Set-Content -Path $v -Value $vc -NoNewline
