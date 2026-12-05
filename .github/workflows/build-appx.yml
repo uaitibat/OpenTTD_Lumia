@@ -37,7 +37,6 @@ jobs:
         with:
           arch: arm
           uwp: true
-          vsversion: 2022
 
       - name: Bootstrap vcpkg
         shell: pwsh
