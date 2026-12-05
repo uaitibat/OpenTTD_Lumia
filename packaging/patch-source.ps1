@@ -85,6 +85,16 @@ $stub = @"
 #define IsClipboardFormatAvailable(f) (FALSE)
 #define SHGetFolderPath(h, c, t, f, p) ((HRESULT)E_FAIL)
 #define MessageBox(h, t, c, fl) ((int)0)
+#define DialogBox(i, t, h, f) ((INT_PTR)0)
+#define SetDlgItemText(h, i, s) ((BOOL)FALSE)
+#define SendDlgItemMessage(h, i, m, w, l) ((LRESULT)0)
+#define GetStockObject(o) ((HGDIOBJ)nullptr)
+#define timeBeginPeriod(p) ((UINT)0)
+#define timeEndPeriod(p) ((UINT)0)
+#define GetLogicalDriveStrings(n, p) ((DWORD)0)
+#ifndef SEM_FAILCRITICALERRORS
+#define SEM_FAILCRITICALERRORS 0x0001
+#endif
 #ifndef CSIDL_PERSONAL
 #define CSIDL_PERSONAL 5
 #endif
