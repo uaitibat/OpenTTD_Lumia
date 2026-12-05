@@ -1,16 +1,14 @@
 /*
  * Entry point para app UWP não-XAML usando SDL2 (C++/CX, compilado com /ZW).
  */
-#include <wrl.h>
 #include <fstream>
 #include <string>
 
 #include "SDL_main.h"
-#include "SDL_winrtapp_direct3d.h"
-#include "SDL_winrtapp_common.h"
 
 using namespace Windows::ApplicationModel::Core;
 using namespace Windows::Storage;
+using namespace Windows::UI::Core;
 
 static void LogLine(const char *s)
 {
@@ -36,14 +34,39 @@ extern "C" int SDL_main(int argc, char *argv[])
 
 namespace OpenTTD {
 
-public ref class App sealed : public IFrameworkViewSource
+public ref class App sealed : public IFrameworkViewSource, public IFrameworkView
 {
 public:
+    // IFrameworkViewSource
     virtual IFrameworkView ^ CreateView()
     {
         LogLine("OpenTTD::App::CreateView");
-        WINRT_SDLAppEntryPoint = SDL_main;
-        return ref new SDL_WinRTApp();
+        return this;
+    }
+
+    // IFrameworkView
+    virtual void Initialize(CoreApplicationView ^ applicationView)
+    {
+        LogLine("OpenTTD::App::Initialize");
+    }
+    virtual void SetWindow(CoreWindow ^ window)
+    {
+        LogLine("OpenTTD::App::SetWindow");
+        window->Activate();
+    }
+    virtual void Load(Platform::String ^ entryPoint)
+    {
+        LogLine("OpenTTD::App::Load");
+    }
+    virtual void Run()
+    {
+        LogLine("OpenTTD::App::Run");
+        SDL_main(0, nullptr);
+        LogLine("OpenTTD::App::Run finished");
+    }
+    virtual void Uninitialize()
+    {
+        LogLine("OpenTTD::App::Uninitialize");
     }
 };
 

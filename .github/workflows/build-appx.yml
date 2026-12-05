@@ -90,8 +90,6 @@ jobs:
           $out = (git clone --depth 1 --branch release-2.32.8 https://github.com/libsdl-org/SDL.git sdl2-src 2>&1 | Out-String)
           Write-Host $out
           if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'sdl2 clone' $out }
-          $cpp = "sdl2-src\src\core\winrt\SDL_winrtapp_direct3d.cpp"; (Get-Content $cpp -Raw).Replace("ref class SDL_WinRTApp sealed", "public ref class SDL_WinRTApp sealed") | Set-Content $cpp -NoNewline
-          $hdr = "sdl2-src\src\core\winrt\SDL_winrtapp_direct3d.h"; (Get-Content $hdr -Raw).Replace("ref class SDL_WinRTApp sealed", "public ref class SDL_WinRTApp sealed") | Set-Content $hdr -NoNewline
           $cmake = (Get-Command cmake).Source
           $ninja = (Get-Command ninja).Source
           New-Item -ItemType Directory -Force sdl2-build | Out-Null
