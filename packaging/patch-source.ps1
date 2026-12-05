@@ -334,6 +334,7 @@ Set-Content -Path "openttd/src/os/windows/CMakeLists.txt" -Value $uwpWindowsCmak
 $nl = [Environment]::NewLine
 $drv = "openttd/src/driver.cpp"
 $dc = Get-Content $drv -Raw
+$dc = $dc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
 $dc = $dc.Replace("if (GetDrivers().size() == 0) return false;", 'OpenTTD_UWP_Log("SelectDriverImpl entered");' + $nl + 'if (GetDrivers().size() == 0) { OpenTTD_UWP_Log("no registered drivers"); return false; }')
 $dc = $dc.Replace("Driver *newd = d->CreateInstance();", 'OpenTTD_UWP_Log("driver CreateInstance begin");' + $nl + 'Driver *newd = d->CreateInstance();' + $nl + 'OpenTTD_UWP_Log("driver CreateInstance returned");')
 $dc = $dc.Replace("const char *err = newd->Start({});", 'OpenTTD_UWP_Log("driver Start begin");' + $nl + 'const char *err = newd->Start({});' + $nl + 'OpenTTD_UWP_Log("driver Start returned");' + $nl + 'if (err != nullptr) OpenTTD_UWP_Log(err);')
