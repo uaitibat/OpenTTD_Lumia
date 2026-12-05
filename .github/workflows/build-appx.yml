@@ -50,14 +50,10 @@ jobs:
           $ErrorActionPreference = 'Continue'
           Write-Host "::warning::MARKER bootstrap-start"
           . ./packaging/annotate.ps1
-          $out = (git clone --depth 1 https://github.com/microsoft/vcpkg.git vcpkg 2>&1 | Out-String)
-          Write-Host "::warning::MARKER clone exit=$LASTEXITCODE existe=$(Test-Path 'vcpkg\scripts\buildsystems\vcpkg.cmake')"
-          Write-Host $out
-          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'vcpkg clone' $out }
-          $out = (./vcpkg/bootstrap-vcpkg.bat -disableMetrics 2>&1 | Out-String)
-          Write-Host $out
-          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'vcpkg bootstrap' $out }
-          $out = (./vcpkg/vcpkg.exe install zlib:arm-uwp liblzma:arm-uwp libpng:arm-uwp lzo:arm-uwp 2>&1 | Out-String)
+          $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
+          Write-Host "::warning::MARKER vcpkg=$vcpkgRoot"
+          if (-not $vcpkgRoot) { Fail-Annotate 'vcpkg' 'VCPKG_INSTALLATION_ROOT nao definido' '' }
+          $out = (& "$vcpkgRoot\vcpkg.exe" install zlib:arm-uwp liblzma:arm-uwp libpng:arm-uwp lzo:arm-uwp 2>&1 | Out-String)
           Write-Host $out
           if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'vcpkg install' $out }
 
@@ -70,7 +66,7 @@ jobs:
           $env:PATH += ";C:\Program Files (x86)\Microsoft Visual Studio\Installer"
           $cmake = (Get-Command cmake -ErrorAction SilentlyContinue).Source
           if (-not $cmake) { $cmake = "C:\Program Files\CMake\bin\cmake.exe" }
-          $tc = Join-Path $env:GITHUB_WORKSPACE 'vcpkg\scripts\buildsystems\vcpkg.cmake'
+          $tc = Join-Path $env:VCPKG_INSTALLATION_ROOT 'scripts\buildsystems\vcpkg.cmake'
           $ninja = (Get-Command ninja -ErrorAction SilentlyContinue).Source
           if (-not $ninja) {
             foreach ($p in @("C:\Program Files\CMake\bin\ninja.exe", "C:\tools\ninja\ninja.exe")) {
