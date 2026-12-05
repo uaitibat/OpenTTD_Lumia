@@ -15,7 +15,7 @@ O workflow `.github/workflows/build-appx.yml` roda em `windows-latest` (GitHub A
 ## Disparar build
 
 GitHub → aba **Actions** → **Build OpenTTD UWP (ARM) -> Release** → **Run workflow**.
-Ou dar push em `main`/`master`.
+Ou dar push em `main`/`master` (o push com o commit raiz não dispara; faça um push seguinte).
 
 ## Baixar e instalar
 
