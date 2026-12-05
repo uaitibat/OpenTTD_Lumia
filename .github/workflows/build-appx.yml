@@ -60,7 +60,7 @@ jobs:
             ('call "{0}" x64' -f $vc)
             ('cd /d "{0}"' -f $hostDir)
             ('cmake "{0}\openttd" -G Ninja -DOPTION_TOOLS_ONLY=ON -DCMAKE_BUILD_TYPE=Release > "{1}" 2>&1' -f $root, $log)
-            ('cmake --build . --config Release >> "{1}" 2>&1' -f $log)
+            ('cmake --build . --config Release >> "{0}" 2>&1' -f $log)
           )
           ($lines -join "`r`n") + "`r`n" | Set-Content -Path $bat -Encoding ASCII -NoNewline
           & cmd /c $bat | Out-Null
