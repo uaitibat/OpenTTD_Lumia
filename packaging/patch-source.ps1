@@ -41,6 +41,23 @@ $mc = $mc.Replace("        CONDITION WIN32`n", "        CONDITION WIN32 AND NOT 
 $mc = $mc.Replace("        CONDITION WIN32`r`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`r`n")
 Set-Content -Path $m -Value $mc -NoNewline
 
+# Stubs para APIs desktop ausentes no UWP (win32.cpp)
+$w = "openttd/src/os/windows/win32.cpp"
+$wc = Get-Content $w -Raw
+$stub = @"
+#ifdef WINDOWS_STORE
+#define GetModuleHandle(lp) ((HMODULE)nullptr)
+#define GetVersion() ((DWORD)0x0A00)
+#define GetClipboardData(u) ((HANDLE)nullptr)
+#define CloseClipboard() ((BOOL)TRUE)
+#endif
+
+"@
+$wc = $wc.Replace("#include <windows.h>`n", "#include <windows.h>`n" + $stub)
+$wc = $wc.Replace("#include <windows.h>`r`n", "#include <windows.h>`r`n" + $stub)
+Set-Content -Path $w -Value $wc -NoNewline
+
 Write-Host "Patch aplicado. winmm/imm32 removidos: $(-not $c.Contains('        imm32'))"
+Write-Host "stubs UWP em win32.cpp: $($wc.Contains('WINDOWS_STORE'))"
 Write-Host "dmusic desabilitado: $($mc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "stdafx.h NTDDI_WIN10: $($s.Contains('NTDDI_WIN10'))"
