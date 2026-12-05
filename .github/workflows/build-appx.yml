@@ -67,9 +67,12 @@ jobs:
           Write-Host "::warning::MARKER configure-start"
           . ./packaging/annotate.ps1
           $env:PATH += ";C:\Program Files (x86)\Microsoft Visual Studio\Installer"
+          $cmake = (Get-Command cmake -ErrorAction SilentlyContinue).Source
+          if (-not $cmake) { $cmake = "C:\Program Files\CMake\bin\cmake.exe" }
+          Write-Host "::warning::MARKER cmake=$cmake pwd=$pwd"
           New-Item -ItemType Directory -Force build | Out-Null
           cd build
-          $out = (cmake ../openttd -G Ninja `
+          $out = (& $cmake ../openttd -G Ninja `
             -DCMAKE_TOOLCHAIN_FILE="$env:GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=arm-uwp `
             -DCMAKE_SYSTEM_NAME=WindowsStore `
