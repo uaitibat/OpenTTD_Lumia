@@ -149,7 +149,15 @@ $vc = $vc.Replace("        CONDITION WIN32`n", "        CONDITION WIN32 AND NOT 
 $vc = $vc.Replace("        CONDITION WIN32`r`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`r`n")
 Set-Content -Path $v -Value $vc -NoNewline
 
+# Áudio waveout (winmm) fora do UWP
+$snd = "openttd/src/sound/CMakeLists.txt"
+$sc = Get-Content $snd -Raw
+$sc = $sc.Replace("        CONDITION WIN32`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`n")
+$sc = $sc.Replace("        CONDITION WIN32`r`n", "        CONDITION WIN32 AND NOT WINDOWS_STORE`r`n")
+Set-Content -Path $snd -Value $sc -NoNewline
+
 Write-Host "Patch aplicado. winmm/imm32 removidos: $(-not $c.Contains('        imm32'))"
+Write-Host "sound win32 fora: $($sc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "video desktop fora: $($vc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "uniscribe fora: $($oc.Contains('NOT WINDOWS_STORE'))"
 Write-Host "stubs UWP em win32.cpp: $($wc.Contains('WINDOWS_STORE'))"
