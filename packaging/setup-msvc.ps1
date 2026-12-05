@@ -20,6 +20,8 @@ try {
     $log = Join-Path $tmp "ottd_vcvars.log"
 
     $combos = @(
+        'x86_arm uwp 10.0.19041.0 -vcvars_ver=14.29',
+        'x86_arm uwp 10.0.19041.0',
         'x86_arm uwp -vcvars_ver=14.29',
         'x86_arm uwp',
         'x86_arm -vcvars_ver=14.29',
