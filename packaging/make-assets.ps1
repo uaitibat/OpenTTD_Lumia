@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
 
-$logo = "openttd/media/openttd.2048.png"
+$logo = "packaging/Openttdlogo.png"
 if (-not (Test-Path $logo)) { throw "Logo não encontrado: $logo" }
 
 New-Item -ItemType Directory -Force packaging/assets | Out-Null
