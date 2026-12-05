@@ -35,9 +35,9 @@ extern "C" int SDL_main(int argc, char *argv[])
     return r;
 }
 
-int main(int argc, char *argv[])
+int main(Platform::Array<Platform::String^>^ args)
 {
-    (void)argc; (void)argv;
+    (void)args;
     return 0;
 }
 
