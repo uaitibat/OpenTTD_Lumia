@@ -45,18 +45,9 @@ jobs:
         shell: pwsh
         run: ./packaging/setup-msvc.ps1
 
-      - name: Bootstrap vcpkg
+      - name: Skip vcpkg (libs opcionais)
         shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          Write-Host "::warning::MARKER bootstrap-start"
-          . ./packaging/annotate.ps1
-          $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
-          Write-Host "::warning::MARKER vcpkg=$vcpkgRoot"
-          if (-not $vcpkgRoot) { Fail-Annotate 'vcpkg' 'VCPKG_INSTALLATION_ROOT nao definido' '' }
-          $out = (& "$vcpkgRoot\vcpkg.exe" install zlib:arm-uwp liblzma:arm-uwp libpng:arm-uwp lzo:arm-uwp 2>&1 | Out-String)
-          Write-Host $out
-          if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'vcpkg install' $out }
+        run: Write-Host "::warning::MARKER vcpkg pulado - libs opcionais"
 
       - name: Configure (WindowsStore / ARM)
         shell: pwsh
@@ -67,23 +58,19 @@ jobs:
           $env:PATH += ";C:\Program Files (x86)\Microsoft Visual Studio\Installer"
           $cmake = (Get-Command cmake -ErrorAction SilentlyContinue).Source
           if (-not $cmake) { $cmake = "C:\Program Files\CMake\bin\cmake.exe" }
-          $tc = Join-Path $env:VCPKG_INSTALLATION_ROOT 'scripts\buildsystems\vcpkg.cmake'
           $ninja = (Get-Command ninja -ErrorAction SilentlyContinue).Source
           if (-not $ninja) {
             foreach ($p in @("C:\Program Files\CMake\bin\ninja.exe", "C:\tools\ninja\ninja.exe")) {
               if (Test-Path $p) { $ninja = $p; break }
             }
           }
-          Write-Host "::warning::MARKER cmake=$cmake ninja=$ninja toolchain=$tc existe=$(Test-Path $tc)"
-          if (-not (Test-Path $tc)) { Fail-Annotate 'toolchain ausente' ".toolchain: $tc" }
+          Write-Host "::warning::MARKER cmake=$cmake ninja=$ninja"
           New-Item -ItemType Directory -Force build | Out-Null
           cd build
           $out = (& $cmake ../openttd -G Ninja `
             -DCMAKE_MAKE_PROGRAM=$ninja `
             -DCMAKE_C_COMPILER=cl `
             -DCMAKE_CXX_COMPILER=cl `
-            -DCMAKE_TOOLCHAIN_FILE="$tc" `
-            -DVCPKG_TARGET_TRIPLET=arm-uwp `
             -DCMAKE_SYSTEM_NAME=WindowsStore `
             -DCMAKE_SYSTEM_VERSION=10.0.19041.0 `
             -DCMAKE_BUILD_TYPE=Release `
