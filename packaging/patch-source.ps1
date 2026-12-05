@@ -433,3 +433,14 @@ $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT
 $oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
 $oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
 Set-Content -Path $o -Value $oc -NoNewline
+
+
+# No build UWP ARM só compilar a camada Windows que foi adaptada; crashlog_win.cpp usa assembly x86.
+$uwpWindowsCmake = @'
+add_files(
+    win32.cpp
+    win32.h
+    uwp_stubs.cpp
+)
+'@
+Set-Content -Path "openttd/src/os/windows/CMakeLists.txt" -Value $uwpWindowsCmake -NoNewline
