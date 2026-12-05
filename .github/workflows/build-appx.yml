@@ -49,8 +49,6 @@ jobs:
           add_files(
               win32.cpp
               win32.h
-              string_uniscribe.cpp
-              string_uniscribe.h
               uwp_stubs.cpp
           )
           '@
