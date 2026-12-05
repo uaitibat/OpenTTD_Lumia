@@ -21,4 +21,14 @@ $c = $c.Replace($old, $new)
 
 Set-Content -Path $path -Value $c -NoNewline
 
+# stdafx.h: forçar APIs Windows 10 (evita group_filter incompleto no ws2tcpip.h UWP)
+$h = "openttd/src/stdafx.h"
+$s = Get-Content $h -Raw
+$s = $s -replace '(?m)^#\tdefine NTDDI_VERSION NTDDI_WINXP.*$', "#`tdefine NTDDI_VERSION NTDDI_WIN10 // Windows 10"
+$s = $s -replace '(?m)^#\tdefine _WIN32_WINNT 0x501.*$', "#`tdefine _WIN32_WINNT 0x0A00 // Windows 10"
+$s = $s -replace '(?m)^#\tdefine _WIN32_WINDOWS 0x501.*$', "#`tdefine _WIN32_WINDOWS 0x0A00 // Windows 10"
+$s = $s -replace '(?m)^#\tdefine WINVER 0x0501.*$', "#`tdefine WINVER 0x0A00 // Windows 10"
+Set-Content -Path $h -Value $s -NoNewline
+
 Write-Host "Patch aplicado. winmm/imm32 removidos: $(-not $c.Contains('        imm32'))"
+Write-Host "stdafx.h NTDDI_WIN10: $($s.Contains('NTDDI_WIN10'))"
