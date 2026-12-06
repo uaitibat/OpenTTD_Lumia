@@ -4,7 +4,7 @@
          IgnorableNamespaces="uap">
   <Identity Name="uaitibat.OpenTTDLumia"
             Publisher="CN=uaitibat"
-            Version="1.11.2.26"
+            Version="1.11.2.27"
             ProcessorArchitecture="arm" />
   <Properties>
     <DisplayName>OpenTTD Lumia</DisplayName>
@@ -39,7 +39,7 @@
         <uap:SplashScreen Image="Assets\SplashScreen.png" />
         <uap:InitialRotationPreference>
           <uap:Rotation Preference="landscape" />
-          <uap:Rotation Preference="portrait" />
+          <uap:Rotation Preference="landscapeFlipped" />
         </uap:InitialRotationPreference>
       </uap:VisualElements>
     </Application>
