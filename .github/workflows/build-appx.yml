@@ -10,7 +10,7 @@ permissions:
 
 env:
   OTTD_REF: 1.11.2
-  APP_VERSION: 1.11.2.17
+  APP_VERSION: 1.11.2.18
   RELEASE_TAG: lumia-latest
   ASSET_NAME: OpenTTD-Lumia-arm.appx
   VCPKG_FORCE_SYSTEM_BINARIES: '1'
@@ -306,9 +306,19 @@ jobs:
             $extractPath = "basepack-$($pack.Name)"
             Invoke-WebRequest -Uri $pack.Uri -OutFile $zipPath -UseBasicParsing
             Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
+            $packMetadata = Get-ChildItem $extractPath -Recurse -File | Where-Object { $_.Extension -in @('.obg', '.obs', '.obm') }
+            foreach ($metadata in $packMetadata) {
+              Copy-Item $metadata.FullName staging/baseset/ -Force
+            }
             $packTar = Get-ChildItem $extractPath -Recurse -Filter *.tar | Select-Object -First 1
             if ($packTar) {
-              Copy-Item $packTar.FullName staging/baseset/ -Force
+              & tar -xf $packTar.FullName -C staging/baseset
+              if ($LASTEXITCODE -ne 0) { throw "Could not extract base set archive: $($packTar.Name)" }
+              Get-ChildItem staging/baseset -Directory | ForEach-Object {
+                $d = $_
+                Get-ChildItem $d.FullName -Force | ForEach-Object { Move-Item $_.FullName staging/baseset -Force }
+                Remove-Item $d.FullName -Recurse -Force
+              }
             } else {
               Get-ChildItem $extractPath -Recurse -File | ForEach-Object {
                 Copy-Item $_.FullName staging/baseset/ -Force
