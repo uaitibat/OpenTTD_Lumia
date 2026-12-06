@@ -558,7 +558,7 @@ Set-Content -Path $sd -Value $sdc -NoNewline
 $bg = "openttd/src/bootstrap_gui.cpp"
 $bgc = Get-Content $bg -Raw
 $bgc = $bgc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
-$bgc = $bgc.Replace("if (BaseGraphics::GetUsedSet() != nullptr) return true;", 'OpenTTD_UWP_Log("HandleBootstrap entered");' + $nl + 'const Tbase_set *uwp_used_graphics = BaseGraphics::GetUsedSet();' + $nl + 'if (uwp_used_graphics != nullptr) { OpenTTD_UWP_Log("HandleBootstrap graphics set active"); return true; }' + $nl + 'OpenTTD_UWP_Log("HandleBootstrap has no active graphics set");' + $nl + 'char uwp_graphics_sets[2048] = {};' + $nl + 'char *uwp_graphics_sets_end = BaseGraphics::GetSetsList(uwp_graphics_sets, lastof(uwp_graphics_sets));' + $nl + "*uwp_graphics_sets_end = '\0';" + $nl + 'OpenTTD_UWP_Log(uwp_graphics_sets);')
+$bgc = $bgc.Replace("if (BaseGraphics::GetUsedSet() != nullptr) return true;", 'OpenTTD_UWP_Log("HandleBootstrap entered");' + $nl + 'if (BaseGraphics::GetUsedSet() != nullptr) { OpenTTD_UWP_Log("HandleBootstrap graphics set active"); return true; }' + $nl + 'OpenTTD_UWP_Log("HandleBootstrap has no active graphics set");' + $nl + 'char uwp_graphics_sets[2048] = {};' + $nl + 'char *uwp_graphics_sets_end = BaseGraphics::GetSetsList(uwp_graphics_sets, lastof(uwp_graphics_sets));' + $nl + "*uwp_graphics_sets_end = '\0';" + $nl + 'OpenTTD_UWP_Log(uwp_graphics_sets);')
 Set-Content -Path $bg -Value $bgc -NoNewline
 
 # Reafirma e valida a lista ARM depois de aplicar todos os diagnósticos.
