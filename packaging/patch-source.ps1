@@ -373,6 +373,28 @@ $gic = Add-LogAround $gic "GfxInitPalettes();" "GFX GfxInitPalettes"
 $gic = Add-LogAround $gic "UpdateCursorSize();" "GFX UpdateCursorSize"
 Set-Content -Path $gi -Value $gic -NoNewline
 
+# O log parou em "before GFX GfxInitSpriteMem": instrumenta a alocacao do cache de sprites.
+$sc = "openttd/src/spritecache.cpp"
+$scc = Get-Content $sc -Raw
+$scc = $scc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$scc = Add-LogAround $scc "int bpp = BlitterFactory::GetCurrentBlitter()->GetScreenDepth();" "SC bpp"
+$targetLine = 'uint target_size = (bpp > 0 ? _sprite_cache_size * bpp / 8 : 1) * 1024 * 1024;'
+$scc = $scc.Replace($targetLine, $targetLine + $nl + 'char uwp_sc_buf_target[128]; sprintf_s(uwp_sc_buf_target, sizeof(uwp_sc_buf_target), "SC bpp=%d target=%u", bpp, target_size); OpenTTD_UWP_Log(uwp_sc_buf_target);')
+$scc = Add-LogAround $scc "delete[] reinterpret_cast<byte *>(_spritecache_ptr);" "SC delete old cache"
+$scc = Add-LogAround $scc "_allocated_sprite_cache_size = target_size;" "SC set target"
+$scc = Add-LogBefore $scc "do {" "SC do alloc loop"
+$scc = Add-LogAround $scc "_spritecache_ptr = reinterpret_cast<MemBlock *>(new byte[_allocated_sprite_cache_size + _allocated_sprite_cache_size / 2]);" "SC alloc 150pct"
+$scc = Add-LogBefore $scc "catch (std::bad_alloc &) {" "SC bad_alloc"
+$scc = Add-LogAround $scc "_spritecache_ptr = nullptr;" "SC set null"
+$scc = Add-LogAround $scc "delete[] reinterpret_cast<byte *>(_spritecache_ptr);" "SC delete oversize"
+$scc = Add-LogAround $scc "_spritecache_ptr = reinterpret_cast<MemBlock *>(new byte[_allocated_sprite_cache_size]);" "SC alloc target"
+$scc = Add-LogAround $scc 'usererror("Cannot allocate spritecache");' "SC usererror"
+$scc = Add-LogAround $scc "_allocated_sprite_cache_size >>= 1;" "SC halve size"
+$scc = Add-LogAround $scc "_spritecache_ptr->size = (_allocated_sprite_cache_size - sizeof(MemBlock)) | S_FREE_MASK;" "SC write heap header"
+$scc = Add-LogAround $scc "NextBlock(_spritecache_ptr)->size = 0;" "SC write sentinel"
+$scc = Add-LogAround $scc "free(_spritecache);" "SC free pool"
+Set-Content -Path $sc -Value $scc -NoNewline
+
 # O crashlog desktop usa assembly x86; o UWP ARM só precisa da camada Windows e dos stubs.
 $uwpWindowsCmake = @'
 add_files(
