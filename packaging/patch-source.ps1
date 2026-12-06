@@ -340,6 +340,26 @@ $oc = $oc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + '
 $oc = $oc.Replace("ShowOSErrorBox(buf, false);", 'OpenTTD_UWP_Log(buf);' + $nl + 'ShowOSErrorBox(buf, false);')
 Set-Content -Path $o -Value $oc -NoNewline
 
+# O log parou em "before GenerateWorld empty map": instrumenta o interior de GenerateWorld.
+$gw = "openttd/src/genworld.cpp"
+$gc = Get-Content $gw -Raw
+$gc = $gc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$gc = Add-LogAround $gc "InitializeGame(_gw.size_x, _gw.size_y, true, reset_settings);" "GW InitializeGame"
+$gc = Add-LogAround $gc "PrepareGenerateWorldProgress();" "GW PrepareGenerateWorldProgress"
+$gc = Add-LogAround $gc "GfxLoadSprites();" "GW GfxLoadSprites"
+$gc = Add-LogAround $gc "LoadStringWidthTable();" "GW LoadStringWidthTable"
+$gc = Add-LogAround $gc "ResetWindowSystem();" "GW ResetWindowSystem"
+$gc = Add-LogAround $gc "SetupColoursAndInitialWindow();" "GW SetupColoursAndInitialWindow"
+$gc = Add-LogAround $gc "ShowGenerateWorldProgress();" "GW ShowGenerateWorldProgress"
+$gc = Add-LogAround $gc "_GenerateWorld();" "GW _GenerateWorld"
+$gc = Add-LogAround $gc "BasePersistentStorageArray::SwitchMode(PSM_ENTER_GAMELOOP);" "GW SwitchMode"
+$gc = Add-LogAround $gc "StartupEconomy();" "GW StartupEconomy"
+$gc = Add-LogAround $gc "ConvertGroundTilesIntoWaterTiles();" "GW ConvertGroundTilesIntoWaterTiles"
+$gc = Add-LogAround $gc "StartupCompanies();" "GW StartupCompanies"
+$gc = Add-LogAround $gc "StartupEngines();" "GW StartupEngines"
+$gc = Add-LogAround $gc "StartupDisasters();" "GW StartupDisasters"
+Set-Content -Path $gw -Value $gc -NoNewline
+
 # O crashlog desktop usa assembly x86; o UWP ARM só precisa da camada Windows e dos stubs.
 $uwpWindowsCmake = @'
 add_files(
