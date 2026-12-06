@@ -156,25 +156,11 @@ add_files(
 $oc = $oc.Replace($oldBlock, $newBlock)
 $oc = $oc.Replace($oldBlock.Replace("`n", "`r`n"), $newBlock.Replace("`n", "`r`n"))
 
-# Registra a descoberta dos pacotes gráficos e o ramo de bootstrap.
+# Registra a varredura e as causas de encerramento do bootstrap.
 $oc = $oc.Replace("TarScanner::DoScan(TarScanner::BASESET);", 'OpenTTD_UWP_Log("BASESET scan begin");' + $nl + 'TarScanner::DoScan(TarScanner::BASESET);' + $nl + 'OpenTTD_UWP_Log("BASESET scan returned");')
-$basePattern = '(?m)^([ \t]*)BaseGraphics::FindSets\(\);\r?\n[ \t]*if \(graphics_set\.empty\(\) && !BaseGraphics::ini_set\.empty\(\)\) graphics_set = BaseGraphics::ini_set;'
-$baseEvaluator = [System.Text.RegularExpressions.MatchEvaluator]{
-    param($m)
-    $i = $m.Groups[1].Value
-    return $i + 'OpenTTD_UWP_Log("BaseGraphics::FindSets begin");' + $nl +
-        $i + 'uint uwp_graphics_set_count = BaseGraphics::FindSets();' + $nl +
-        $i + 'OpenTTD_UWP_Log("BaseGraphics::FindSets returned");' + $nl +
-        $i + 'OpenTTD_UWP_Log(std::to_string(uwp_graphics_set_count).c_str());' + $nl +
-        $i + 'char uwp_graphics_sets[2048] = {};' + $nl +
-        $i + 'char *uwp_graphics_sets_end = BaseGraphics::GetSetsList(uwp_graphics_sets, lastof(uwp_graphics_sets));' + $nl +
-        $i + "*uwp_graphics_sets_end = '\0';" + $nl +
-        $i + 'OpenTTD_UWP_Log(uwp_graphics_sets);' + $nl +
-        $m.Groups[0].Value
-}
-if (-not [regex]::IsMatch($oc, $basePattern)) { throw "BaseGraphics::FindSets startup block not found" }
-$oc = [regex]::Replace($oc, $basePattern, $baseEvaluator, 1)
-$oc = $oc.Replace("if (!BaseGraphics::SetSet(graphics_set)) {", 'OpenTTD_UWP_Log("BaseGraphics requested set");' + $nl + 'OpenTTD_UWP_Log(graphics_set.c_str());' + $nl + 'bool uwp_graphics_set_ok = BaseGraphics::SetSet(graphics_set);' + $nl + 'OpenTTD_UWP_Log(uwp_graphics_set_ok ? "BaseGraphics::SetSet succeeded" : "BaseGraphics::SetSet failed");' + $nl + 'if (!uwp_graphics_set_ok) {')
+$oc = $oc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$oc = $oc.Replace("ShowOSErrorBox(buf, false);", 'OpenTTD_UWP_Log(buf);' + $nl + 'ShowOSErrorBox(buf, false);')
+
 Set-Content -Path $o -Value $oc -NoNewline
 
 # Drivers de video desktop (OpenGL / Win32) fora do UWP
@@ -572,10 +558,7 @@ Set-Content -Path $sd -Value $sdc -NoNewline
 $bg = "openttd/src/bootstrap_gui.cpp"
 $bgc = Get-Content $bg -Raw
 $bgc = $bgc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
-$bgc = $bgc.Replace("if (BaseGraphics::GetUsedSet() != nullptr) return true;", 'OpenTTD_UWP_Log("HandleBootstrap entered");' + $nl + 'if (BaseGraphics::GetUsedSet() != nullptr) { OpenTTD_UWP_Log("HandleBootstrap graphics set already active"); return true; }' + $nl + 'OpenTTD_UWP_Log("HandleBootstrap found no active graphics set");')
-$failurePattern = '(?m)^failure:\r?\n([ \t]*)usererror\('
-if (-not [regex]::IsMatch($bgc, $failurePattern)) { throw "HandleBootstrap failure block not found" }
-$bgc = [regex]::Replace($bgc, $failurePattern, 'failure:' + $nl + '$1OpenTTD_UWP_Log("HandleBootstrap failure path");' + $nl + '$1usererror(', 1)
+$bgc = $bgc.Replace("if (BaseGraphics::GetUsedSet() != nullptr) return true;", 'OpenTTD_UWP_Log("HandleBootstrap entered");' + $nl + 'const Tbase_set *uwp_used_graphics = BaseGraphics::GetUsedSet();' + $nl + 'if (uwp_used_graphics != nullptr) { OpenTTD_UWP_Log("HandleBootstrap graphics set active"); return true; }' + $nl + 'OpenTTD_UWP_Log("HandleBootstrap has no active graphics set");' + $nl + 'char uwp_graphics_sets[2048] = {};' + $nl + 'char *uwp_graphics_sets_end = BaseGraphics::GetSetsList(uwp_graphics_sets, lastof(uwp_graphics_sets));' + $nl + "*uwp_graphics_sets_end = '\0';" + $nl + 'OpenTTD_UWP_Log(uwp_graphics_sets);')
 Set-Content -Path $bg -Value $bgc -NoNewline
 
 # Reafirma e valida a lista ARM depois de aplicar todos os diagnósticos.
