@@ -343,12 +343,14 @@ if (-not [regex]::IsMatch($oc, $introPattern)) { throw "LoadIntroGame pause patt
 $oc = [regex]::Replace($oc, $introPattern, $introRepl)
 
 # Aplicar o zoom 2x como a mudança manual faz (depois do driver de vídeo existir).
-$zoomNeedleLf = "`tUpdateGUIZoom();`n`n`tNetworkStartUp();"
-$zoomNeedleCr = "`tUpdateGUIZoom();`r`n`r`n`tNetworkStartUp();"
-$zoomRepl = "`t_gui_zoom_cfg = ZOOM_LVL_OUT_2X;`n`tUpdateGUIZoom();`n`tUpdateAllVirtCoords();`n`tUpdateCursorSize();`n`tReInitAllWindows();`n`tOpenTTD_UWP_Log(`"UWP GUI zoom 2x applied`");`n`n`tNetworkStartUp();"
-if ($oc.Contains($zoomNeedleLf)) { $oc = $oc.Replace($zoomNeedleLf, $zoomRepl) }
-elseif ($oc.Contains($zoomNeedleCr)) { $oc = $oc.Replace($zoomNeedleCr, $zoomRepl) }
-else { throw "UpdateGUIZoom/NetworkStartUp pattern não encontrado" }
+$zoomPattern = '(?m)^([ \t]*)UpdateGUIZoom\(\);\r?$'
+$zoomEvaluator = [System.Text.RegularExpressions.MatchEvaluator]{
+    param($m)
+    $indent = $m.Groups[1].Value
+    return $m.Value + $nl + $indent + '_gui_zoom_cfg = ZOOM_LVL_OUT_2X;' + $nl + $indent + 'UpdateGUIZoom();' + $nl + $indent + 'UpdateAllVirtCoords();' + $nl + $indent + 'UpdateCursorSize();' + $nl + $indent + 'ReInitAllWindows();' + $nl + $indent + 'OpenTTD_UWP_Log("UWP GUI zoom 2x applied");'
+}
+if (-not [regex]::IsMatch($oc, $zoomPattern)) { throw "UpdateGUIZoom pattern não encontrado" }
+$oc = [regex]::Replace($oc, $zoomPattern, $zoomEvaluator, 1)
 $oc = Add-LogAround $oc "CheckForMissingGlyphs();" "CheckForMissingGlyphs"
 $oc = Add-LogAround $oc "RequestNewGRFScan(scanner.release());" "RequestNewGRFScan"
 $oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
