@@ -334,6 +334,8 @@ $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
 $oc = Add-LogAround $oc "GenerateWorld(GWM_EMPTY, 64, 64); // Make the viewport initialization happy" "GenerateWorld empty map"
 $oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
+$oc = Add-LogBefore $oc 'if (SaveOrLoad("opntitle.dat", SLO_LOAD, DFT_GAME_FILE, BASESET_DIR) != SL_OK) {' "intro title load"
+$oc = $oc.Replace('GenerateWorld(GWM_EMPTY, 64, 64); // if failed loading, make empty world.', 'OpenTTD_UWP_Log("intro fallback empty world");' + $nl + 'GenerateWorld(GWM_EMPTY, 64, 64); // if failed loading, make empty world.')
 $oc = Add-LogAround $oc "CheckForMissingGlyphs();" "CheckForMissingGlyphs"
 $oc = Add-LogAround $oc "RequestNewGRFScan(scanner.release());" "RequestNewGRFScan"
 $oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"

@@ -15,7 +15,7 @@ concurrency:
 
 env:
   OTTD_REF: 1.11.2
-  APP_VERSION: 1.11.2.28
+  APP_VERSION: 1.11.2.29
   RELEASE_TAG: lumia-latest
   ASSET_NAME: OpenTTD-Lumia-arm.appx
   VCPKG_FORCE_SYSTEM_BINARIES: '1'
@@ -298,6 +298,8 @@ jobs:
           if (Test-Path build/lang) { Copy-Item build/lang staging/lang -Recurse -Force }
           foreach ($dir in @('ai','game')) { if (Test-Path "openttd/bin/$dir") { Copy-Item "openttd/bin/$dir" staging/$dir -Recurse -Force } }
           New-Item -ItemType Directory -Force staging/baseset | Out-Null
+          # Savegame usado como fundo do menu principal (mapa com atividade).
+          Copy-Item "openttd/media/baseset/opntitle.dat" staging/baseset/opntitle.dat -Force
           Invoke-WebRequest -Uri "https://cdn.openttd.org/opengfx-releases/0.6.0/opengfx-0.6.0-all.zip" -OutFile opengfx.zip -UseBasicParsing
           Expand-Archive opengfx.zip -Force
           $tar = Get-ChildItem . -Recurse -Filter *.tar | Where-Object { $_.FullName -notlike '*staging*' } | Select-Object -First 1
