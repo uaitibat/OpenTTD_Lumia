@@ -336,6 +336,11 @@ $oc = Add-LogAround $oc "GenerateWorld(GWM_EMPTY, 64, 64); // Make the viewport 
 $oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
 $oc = Add-LogBefore $oc 'if (SaveOrLoad("opntitle.dat", SLO_LOAD, DFT_GAME_FILE, BASESET_DIR) != SL_OK) {' "intro title load"
 $oc = $oc.Replace('GenerateWorld(GWM_EMPTY, 64, 64); // if failed loading, make empty world.', 'OpenTTD_UWP_Log("intro fallback empty world");' + $nl + 'GenerateWorld(GWM_EMPTY, 64, 64); // if failed loading, make empty world.')
+# Menu mais leve: sem simulacao do jogo de introducao e com zoom mais afastado.
+$introPattern = 'FixTitleGameZoom\(\);\r?\n[ \t]*_pause_mode = PM_UNPAUSED;'
+$introRepl = '    _gui_zoom = ZOOM_LVL_OUT_8X;' + $nl + '    OpenTTD_UWP_Log("UWP intro zoom out 8x");' + $nl + '    FixTitleGameZoom();' + $nl + '    _pause_mode = PM_PAUSED_NORMAL;' + $nl + '    OpenTTD_UWP_Log("UWP intro paused");'
+if (-not [regex]::IsMatch($oc, $introPattern)) { throw "LoadIntroGame pause pattern não encontrado" }
+$oc = [regex]::Replace($oc, $introPattern, $introRepl)
 $oc = Add-LogAround $oc "CheckForMissingGlyphs();" "CheckForMissingGlyphs"
 $oc = Add-LogAround $oc "RequestNewGRFScan(scanner.release());" "RequestNewGRFScan"
 $oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
