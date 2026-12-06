@@ -290,7 +290,7 @@ Set-Content -Path $v -Value $vc -NoNewline
 $o = "openttd/src/openttd.cpp"
 $oc = Get-Content $o -Raw
 $nl = [Environment]::NewLine
-$decl = 'extern "C" void OpenTTD_UWP_Log(const char *);' + $nl + 'extern uint _sprite_cache_size;' + $nl + $nl
+$decl = 'extern "C" void OpenTTD_UWP_Log(const char *);' + $nl + 'extern uint _sprite_cache_size;' + $nl + 'extern Dimension _cur_resolution;' + $nl + 'extern bool _fullscreen;' + $nl + $nl
 $signature = "int openttd_main(int argc, char *argv[])" + $nl + "{"
 if (-not $oc.Contains($signature)) { throw "openttd_main não encontrado" }
 $oc = $oc.Replace($signature, $decl + $signature + $nl + '    OpenTTD_UWP_Log("openttd_main entered");')
@@ -316,7 +316,7 @@ function Add-LogBefore([string]$source, [string]$needle, [string]$label) {
     return [regex]::Replace($source, $pattern, $evaluator, 1)
 }
 $oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
-$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 8; // UWP ARM: 8 * 32 / 8 = 32 MiB' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 8");')
+$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 8; // UWP ARM: 8 * 32 / 8 = 32 MiB' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 8");' + $nl + '    _cur_resolution.width = 1280;' + $nl + '    _cur_resolution.height = 720;' + $nl + '    _fullscreen = true;' + $nl + '    OpenTTD_UWP_Log("UWP resolution 1280x720");')
 $oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
 $oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
 $oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
@@ -401,6 +401,19 @@ $mi = "openttd/src/table/misc_settings.ini"
 $mic = Get-Content $mi -Raw
 $mic = $mic.Replace("def      = 128", "def      = 8")
 Set-Content -Path $mi -Value $mic -NoNewline
+
+# Lumia 640: resolver sempre 1280x720 em paisagem no backend SDL2.
+$sv = "openttd/src/video/sdl2_v.cpp"
+$svc = Get-Content $sv -Raw
+$svc = $svc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$modeNeedle = 'static void GetAvailableVideoMode(uint *w, uint *h)'
+$modeLf = $modeNeedle + "`n" + '{'
+$modeCr = $modeNeedle + "`r`n" + '{'
+$modeRepl = $modeLf + $nl + '#ifdef OTTD_UWP' + $nl + '    *w = 1280; *h = 720;' + $nl + '    char uwp_mode_buf[128]; sprintf_s(uwp_mode_buf, sizeof(uwp_mode_buf), "UWP mode forced %ux%u", *w, *h); OpenTTD_UWP_Log(uwp_mode_buf);' + $nl + '    return;' + $nl + '#endif'
+if ($svc.Contains($modeLf)) { $svc = $svc.Replace($modeLf, $modeRepl) }
+elseif ($svc.Contains($modeCr)) { $svc = $svc.Replace($modeCr, $modeRepl) }
+else { throw "GetAvailableVideoMode não encontrado" }
+Set-Content -Path $sv -Value $svc -NoNewline
 
 # O crashlog desktop usa assembly x86; o UWP ARM só precisa da camada Windows e dos stubs.
 $uwpWindowsCmake = @'

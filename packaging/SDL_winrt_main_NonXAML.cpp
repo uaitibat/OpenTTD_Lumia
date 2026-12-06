@@ -21,6 +21,7 @@
 
 using namespace Windows::ApplicationModel::Core;
 using namespace Windows::Foundation;
+using namespace Windows::Graphics::Display;
 using namespace Windows::Storage;
 using namespace Windows::UI::Core;
 
@@ -114,6 +115,10 @@ int main(Platform::Array<Platform::String^>^ args)
 {
     (void)args;
     LogLine("main entered");
+    // Lumia 640: travar em paisagem antes de a SDL criar a janela.
+    DisplayInformation::AutoRotationPreferences = DisplayOrientations::Landscape |
+                                                 DisplayOrientations::LandscapeFlipped;
+    LogLine("landscape locked");
     LogLine("entering SDL_WinRTRunApp");
     int result = SDL_WinRTRunApp(SDL_main, nullptr);
     LogLine("SDL_WinRTRunApp returned");
