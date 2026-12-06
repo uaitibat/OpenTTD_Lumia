@@ -290,7 +290,7 @@ Set-Content -Path $v -Value $vc -NoNewline
 $o = "openttd/src/openttd.cpp"
 $oc = Get-Content $o -Raw
 $nl = [Environment]::NewLine
-$decl = 'extern "C" void OpenTTD_UWP_Log(const char *);' + $nl + $nl
+$decl = 'extern "C" void OpenTTD_UWP_Log(const char *);' + $nl + 'extern uint _sprite_cache_size;' + $nl + $nl
 $signature = "int openttd_main(int argc, char *argv[])" + $nl + "{"
 if (-not $oc.Contains($signature)) { throw "openttd_main não encontrado" }
 $oc = $oc.Replace($signature, $decl + $signature + $nl + '    OpenTTD_UWP_Log("openttd_main entered");')
@@ -316,6 +316,7 @@ function Add-LogBefore([string]$source, [string]$needle, [string]$label) {
     return [regex]::Replace($source, $pattern, $evaluator, 1)
 }
 $oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
+$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 8; // UWP ARM: 8 * 32 / 8 = 32 MiB' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 8");')
 $oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
 $oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
 $oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
@@ -379,7 +380,7 @@ $scc = Get-Content $sc -Raw
 $scc = $scc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
 $scc = Add-LogAround $scc "int bpp = BlitterFactory::GetCurrentBlitter()->GetScreenDepth();" "SC bpp"
 $targetLine = 'uint target_size = (bpp > 0 ? _sprite_cache_size * bpp / 8 : 1) * 1024 * 1024;'
-$scc = $scc.Replace($targetLine, $targetLine + $nl + 'char uwp_sc_buf_target[128]; sprintf_s(uwp_sc_buf_target, sizeof(uwp_sc_buf_target), "SC bpp=%d target=%u", bpp, target_size); OpenTTD_UWP_Log(uwp_sc_buf_target);')
+$scc = $scc.Replace($targetLine, $targetLine + $nl + 'if (target_size > 32u * 1024u * 1024u) target_size = 32u * 1024u * 1024u;' + $nl + 'char uwp_sc_buf_target[128]; sprintf_s(uwp_sc_buf_target, sizeof(uwp_sc_buf_target), "SC bpp=%d target=%u", bpp, target_size); OpenTTD_UWP_Log(uwp_sc_buf_target);')
 $scc = Add-LogAround $scc "delete[] reinterpret_cast<byte *>(_spritecache_ptr);" "SC delete old cache"
 $scc = Add-LogAround $scc "_allocated_sprite_cache_size = target_size;" "SC set target"
 $scc = Add-LogBefore $scc "do {" "SC do alloc loop"
@@ -394,6 +395,12 @@ $scc = Add-LogAround $scc "_spritecache_ptr->size = (_allocated_sprite_cache_siz
 $scc = Add-LogAround $scc "NextBlock(_spritecache_ptr)->size = 0;" "SC write sentinel"
 $scc = Add-LogAround $scc "free(_spritecache);" "SC free pool"
 Set-Content -Path $sc -Value $scc -NoNewline
+
+# Configuração persistida também pode trazer 128 px de cache (512 MiB com 32 bpp).
+$mi = "openttd/src/table/misc_settings.ini"
+$mic = Get-Content $mi -Raw
+$mic = $mic.Replace("def      = 128", "def      = 8")
+Set-Content -Path $mi -Value $mic -NoNewline
 
 # O crashlog desktop usa assembly x86; o UWP ARM só precisa da camada Windows e dos stubs.
 $uwpWindowsCmake = @'
