@@ -427,18 +427,20 @@ $mgc = $mgc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl +
 $mgc = $mgc.Replace('vp->zoom = _gui_zoom;', 'vp->zoom = ZOOM_LVL_OUT_8X;' + $nl + '	OpenTTD_UWP_Log("UWP title viewport 8x");')
 Set-Content -Path $mg -Value $mgc -NoNewline
 
-# Cursor e sprites de HUD mantêm tamanho cheio mesmo com GUI em OUT_2X.
-$gf = "openttd/src/gfx_func.h"
-$gfc = Get-Content $gf -Raw
-$gfc = $gfc.Replace('ZoomLevel zoom = ZOOM_LVL_GUI', 'ZoomLevel zoom = ZOOM_LVL_NORMAL')
-Set-Content -Path $gf -Value $gfc -NoNewline
-$gfxCpp = "openttd/src/gfx.cpp"
-$gfxText = Get-Content $gfxCpp -Raw
-$gfxText = $gfxText.Replace('offs.x = UnScaleGUI(p->x_offs) + _cursor.sprite_pos[i].x;', 'offs.x = p->x_offs + _cursor.sprite_pos[i].x;')
-$gfxText = $gfxText.Replace('offs.y = UnScaleGUI(p->y_offs) + _cursor.sprite_pos[i].y;', 'offs.y = p->y_offs + _cursor.sprite_pos[i].y;')
-$gfxText = $gfxText.Replace('size.x = UnScaleGUI(p->width);', 'size.x = p->width;')
-$gfxText = $gfxText.Replace('size.y = UnScaleGUI(p->height);', 'size.y = p->height;')
-Set-Content -Path $gfxCpp -Value $gfxText -NoNewline
+# Escala intermediária 1.5x para OUT_2X: entre o minúsculo e o gigante.
+$zfun = "openttd/src/zoom_func.h"
+$zft = Get-Content $zfun -Raw
+$scaleOld = 'static inline int ScaleByZoom(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	return value << zoom;' + $nl + '}'
+$scaleNew = 'static inline int ScaleByZoom(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	if (zoom == ZOOM_LVL_OUT_2X) return value * 3 / 2;' + $nl + '	return value << zoom;' + $nl + '}'
+$unscaleOld = 'static inline int UnScaleByZoom(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	return (value + (1 << zoom) - 1) >> zoom;' + $nl + '}'
+$unscaleNew = 'static inline int UnScaleByZoom(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	if (zoom == ZOOM_LVL_OUT_2X) return value * 2 / 3;' + $nl + '	return (value + (1 << zoom) - 1) >> zoom;' + $nl + '}'
+$lowerOld = 'static inline int ScaleByZoomLower(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	return value << zoom;' + $nl + '}'
+$lowerNew = 'static inline int ScaleByZoomLower(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	if (zoom == ZOOM_LVL_OUT_2X) return value * 3 / 2;' + $nl + '	return value << zoom;' + $nl + '}'
+if (-not $zft.Contains($scaleOld) -or -not $zft.Contains($unscaleOld) -or -not $zft.Contains($lowerOld)) { throw "zoom_func helpers não encontrados" }
+$zft = $zft.Replace($scaleOld, $scaleNew)
+$zft = $zft.Replace($unscaleOld, $unscaleNew)
+$zft = $zft.Replace($lowerOld, $lowerNew)
+Set-Content -Path $zfun -Value $zft -NoNewline
 
 # Lumia 640: resolver sempre 1280x720 em paisagem no backend SDL2.
 $sv = "openttd/src/video/sdl2_v.cpp"
