@@ -427,21 +427,6 @@ $mgc = $mgc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl +
 $mgc = $mgc.Replace('vp->zoom = _gui_zoom;', 'vp->zoom = ZOOM_LVL_OUT_8X;' + $nl + '	OpenTTD_UWP_Log("UWP title viewport 8x");')
 Set-Content -Path $mg -Value $mgc -NoNewline
 
-# Escala intermediária 1.5x para OUT_2X: entre o minúsculo e o gigante.
-$zfun = "openttd/src/zoom_func.h"
-$zft = Get-Content $zfun -Raw
-$scaleOld = 'static inline int ScaleByZoom(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	return value << zoom;' + $nl + '}'
-$scaleNew = 'static inline int ScaleByZoom(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	if (zoom == ZOOM_LVL_OUT_2X) return value * 3 / 2;' + $nl + '	return value << zoom;' + $nl + '}'
-$unscaleOld = 'static inline int UnScaleByZoom(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	return (value + (1 << zoom) - 1) >> zoom;' + $nl + '}'
-$unscaleNew = 'static inline int UnScaleByZoom(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	if (zoom == ZOOM_LVL_OUT_2X) return value * 2 / 3;' + $nl + '	return (value + (1 << zoom) - 1) >> zoom;' + $nl + '}'
-$lowerOld = 'static inline int ScaleByZoomLower(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	return value << zoom;' + $nl + '}'
-$lowerNew = 'static inline int ScaleByZoomLower(int value, ZoomLevel zoom)' + $nl + '{' + $nl + '	if (zoom == ZOOM_LVL_OUT_2X) return value * 3 / 2;' + $nl + '	return value << zoom;' + $nl + '}'
-if (-not $zft.Contains($scaleOld) -or -not $zft.Contains($unscaleOld) -or -not $zft.Contains($lowerOld)) { throw "zoom_func helpers não encontrados" }
-$zft = $zft.Replace($scaleOld, $scaleNew)
-$zft = $zft.Replace($unscaleOld, $unscaleNew)
-$zft = $zft.Replace($lowerOld, $lowerNew)
-Set-Content -Path $zfun -Value $zft -NoNewline
-
 # Lumia 640: resolver sempre 1280x720 em paisagem no backend SDL2.
 $sv = "openttd/src/video/sdl2_v.cpp"
 $svc = Get-Content $sv -Raw
