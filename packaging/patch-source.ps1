@@ -659,13 +659,14 @@ Set-Content -Path $bg -Value $bgc -NoNewline
 # Garantir que save/autosave funcionem: criar diretório de saída e logar falhas.
 $fio = "openttd/src/fileio.cpp"
 $fioTxt = Get-Content $fio -Raw
+$fioTxt = $fioTxt.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
 $fioOld = '	f = fopen(buf.c_str(), mode);'
-$fioNew = '	if (mode[0] == ''w'' || mode[0] == ''a'') {' + $nl + '		size_t uwp_pos = buf.find_last_of(PATHSEPCHAR);' + $nl + '		if (uwp_pos != std::string::npos) FioCreateDirectory(buf.substr(0, uwp_pos));' + $nl + '	}' + $nl + '	f = fopen(buf.c_str(), mode);'
+$fioNew = '	if (mode[0] == ''w'' || mode[0] == ''a'') {' + $nl + '		size_t uwp_pos = buf.find_last_of(PATHSEPCHAR);' + $nl + '		if (uwp_pos != std::string::npos) FioCreateDirectory(buf.substr(0, uwp_pos));' + $nl + '		OpenTTD_UWP_Log(buf.c_str());' + $nl + '	}' + $nl + '	f = fopen(buf.c_str(), mode);'
 if (-not $fioTxt.Contains($fioOld)) { throw "FioFOpenFileSp fopen não encontrado" }
 $fioTxt = $fioTxt.Replace($fioOld, $fioNew)
 # Saída sempre na pasta gravável do app, nunca no pacote somente-leitura.
 $fioLoopOld = '	FOR_ALL_SEARCHPATHS(sp) {' + $nl + '		f = FioFOpenFileSp(filename, mode, sp, subdir, filesize);' + $nl + '		if (f != nullptr || subdir == NO_DIRECTORY) break;' + $nl + '	}'
-$fioLoopNew = '	if (mode[0] == ''w'' || mode[0] == ''a'') {' + $nl + '		f = FioFOpenFileSp(filename, mode, SP_PERSONAL_DIR, subdir, filesize);' + $nl + '	} else {' + $nl + '		FOR_ALL_SEARCHPATHS(sp) {' + $nl + '			f = FioFOpenFileSp(filename, mode, sp, subdir, filesize);' + $nl + '			if (f != nullptr || subdir == NO_DIRECTORY) break;' + $nl + '		}' + $nl + '	}'
+$fioLoopNew = '	if (mode[0] == ''w'' || mode[0] == ''a'') {' + $nl + '		extern std::string _personal_dir;' + $nl + '		std::string uwp_out = _personal_dir + (subdir == NO_DIRECTORY ? "" : _subdirs[subdir]) + filename;' + $nl + '		f = FioFOpenFileSp(uwp_out, mode, SP_WORKING_DIR, NO_DIRECTORY, filesize);' + $nl + '	} else {' + $nl + '		FOR_ALL_SEARCHPATHS(sp) {' + $nl + '			f = FioFOpenFileSp(filename, mode, sp, subdir, filesize);' + $nl + '			if (f != nullptr || subdir == NO_DIRECTORY) break;' + $nl + '		}' + $nl + '	}'
 if (-not $fioTxt.Contains($fioLoopOld)) { throw "FioFOpenFile loop não encontrado" }
 $fioTxt = $fioTxt.Replace($fioLoopOld, $fioLoopNew)
 Set-Content -Path $fio -Value $fioTxt -NoNewline
