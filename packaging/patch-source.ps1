@@ -427,6 +427,19 @@ $mgc = $mgc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl +
 $mgc = $mgc.Replace('vp->zoom = _gui_zoom;', 'vp->zoom = ZOOM_LVL_OUT_8X;' + $nl + '	OpenTTD_UWP_Log("UWP title viewport 8x");')
 Set-Content -Path $mg -Value $mgc -NoNewline
 
+# Cursor e sprites de HUD mantêm tamanho cheio mesmo com GUI em OUT_2X.
+$gf = "openttd/src/gfx_func.h"
+$gfc = Get-Content $gf -Raw
+$gfc = $gfc.Replace('ZoomLevel zoom = ZOOM_LVL_GUI', 'ZoomLevel zoom = ZOOM_LVL_NORMAL')
+Set-Content -Path $gf -Value $gfc -NoNewline
+$gfxCpp = "openttd/src/gfx.cpp"
+$gfxText = Get-Content $gfxCpp -Raw
+$gfxText = $gfxText.Replace('offs.x = UnScaleGUI(p->x_offs) + _cursor.sprite_pos[i].x;', 'offs.x = p->x_offs + _cursor.sprite_pos[i].x;')
+$gfxText = $gfxText.Replace('offs.y = UnScaleGUI(p->y_offs) + _cursor.sprite_pos[i].y;', 'offs.y = p->y_offs + _cursor.sprite_pos[i].y;')
+$gfxText = $gfxText.Replace('size.x = UnScaleGUI(p->width);', 'size.x = p->width;')
+$gfxText = $gfxText.Replace('size.y = UnScaleGUI(p->height);', 'size.y = p->height;')
+Set-Content -Path $gfxCpp -Value $gfxText -NoNewline
+
 # Lumia 640: resolver sempre 1280x720 em paisagem no backend SDL2.
 $sv = "openttd/src/video/sdl2_v.cpp"
 $svc = Get-Content $sv -Raw
