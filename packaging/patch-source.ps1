@@ -322,7 +322,13 @@ $oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
 $oc = Add-LogAround $oc 'DEBUG(misc, 1, "Loading blitter...");' "blitter selection"
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(videodriver, Driver::DT_VIDEO);" "video driver selection"
 $oc = Add-LogAround $oc "NetworkStartUp(); // initialize network-core" "NetworkStartUp"
-$oc = Add-LogBefore $oc "if (!HandleBootstrap()) {" "HandleBootstrap"
+$oc = $oc.Replace("if (!HandleBootstrap()) {", 'OpenTTD_UWP_Log("HandleBootstrap call begin");' + $nl + 'bool uwp_bootstrap_continue = HandleBootstrap();' + $nl + 'OpenTTD_UWP_Log("HandleBootstrap call returned");' + $nl + 'if (!uwp_bootstrap_continue) {')
+$oc = Add-LogAround $oc "VideoDriver::GetInstance()->ClaimMousePointer();" "ClaimMousePointer"
+$oc = Add-LogAround $oc "InitializeScreenshotFormats();" "InitializeScreenshotFormats"
+$oc = Add-LogAround $oc "BaseSounds::FindSets();" "BaseSounds FindSets"
+$oc = Add-LogAround $oc "BaseMusic::FindSets();" "BaseMusic FindSets"
+$oc = $oc.Replace("if (!BaseSounds::SetSet(sounds_set)) {", 'OpenTTD_UWP_Log("BaseSounds::SetSet begin");' + $nl + 'bool uwp_sounds_set_ok = BaseSounds::SetSet(sounds_set);' + $nl + 'OpenTTD_UWP_Log("BaseSounds::SetSet returned");' + $nl + 'if (!uwp_sounds_set_ok) {')
+$oc = $oc.Replace("if (!BaseMusic::SetSet(music_set)) {", 'OpenTTD_UWP_Log("BaseMusic::SetSet begin");' + $nl + 'bool uwp_music_set_ok = BaseMusic::SetSet(music_set);' + $nl + 'OpenTTD_UWP_Log("BaseMusic::SetSet returned");' + $nl + 'if (!uwp_music_set_ok) {')
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
 $oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
@@ -376,6 +382,7 @@ $sc = $sc.Replace("BlitterFactory::GetCurrentBlitter()->PostResize();", 'OpenTTD
 $sc = $sc.Replace("GameSizeChanged();", 'OpenTTD_UWP_Log("GameSizeChanged begin");' + $nl + 'GameSizeChanged();' + $nl + 'OpenTTD_UWP_Log("GameSizeChanged returned");')
 $sc = $sc.Replace("MarkWholeScreenDirty();", 'OpenTTD_UWP_Log("MarkWholeScreenDirty begin");' + $nl + 'MarkWholeScreenDirty();' + $nl + 'OpenTTD_UWP_Log("MarkWholeScreenDirty returned");')
 $sc = $sc.Replace("SDL_StopTextInput();", 'OpenTTD_UWP_Log("SDL_StopTextInput begin");' + $nl + 'SDL_StopTextInput();' + $nl + 'OpenTTD_UWP_Log("SDL_StopTextInput returned");')
+$sc = $sc.Replace("SDL_ShowCursor(0);", 'OpenTTD_UWP_Log("SDL_ShowCursor begin");' + $nl + 'SDL_ShowCursor(0);' + $nl + 'OpenTTD_UWP_Log("SDL_ShowCursor returned");')
 Set-Content -Path $sv -Value $sc -NoNewline
 # O SDL no Windows Runtime não oferece SDL_GetWindowSurface.
 # O backend UWP usa uma superfície de memória e apresenta os pixels por textura SDL.
