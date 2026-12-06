@@ -4,7 +4,7 @@
          IgnorableNamespaces="uap">
   <Identity Name="uaitibat.OpenTTDLumia"
             Publisher="CN=uaitibat"
-            Version="1.11.2.29"
+            Version="1.11.2.30"
             ProcessorArchitecture="arm" />
   <Properties>
     <DisplayName>OpenTTD Lumia</DisplayName>
