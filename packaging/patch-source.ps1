@@ -667,13 +667,13 @@ Set-Content -Path $fio -Value $fioTxt -NoNewline
 
 $save = "openttd/src/saveload/saveload.cpp"
 $saveTxt = Get-Content $save -Raw
-$saveTxt = $saveTxt.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$saveTxt = $saveTxt.Replace('#include "../stdafx.h"', '#include "../stdafx.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
 $saveErrOld = 'static void SaveFileError()' + $nl + '{' + $nl + '	SetDParamStr(0, GetSaveLoadErrorString());'
 $saveErrNew = 'static void SaveFileError()' + $nl + '{' + $nl + '	OpenTTD_UWP_Log("SaveFileError");' + $nl + '	OpenTTD_UWP_Log(GetSaveLoadErrorString());' + $nl + '	SetDParamStr(0, GetSaveLoadErrorString());'
 if (-not $saveTxt.Contains($saveErrOld)) { throw "SaveFileError não encontrado" }
 $saveTxt = $saveTxt.Replace($saveErrOld, $saveErrNew)
 $saveFhOld = '		FILE *fh = (fop == SLO_SAVE) ? FioFOpenFile(filename, "wb", sb) : FioFOpenFile(filename, "rb", sb);'
-$saveFhNew = $saveFhOld + $nl + '		if (fop == SLO_SAVE) {' + $nl + '			char uwp_save_buf[256]; snprintf(uwp_save_buf, sizeof(uwp_save_buf), "save begin %s fh=%s", filename.c_str(), fh != nullptr ? "ok" : "null"); OpenTTD_UWP_Log(uwp_save_buf);' + $nl + '		}'
+$saveFhNew = $saveFhOld + $nl + '		if (fop == SLO_SAVE) {' + $nl + '			char uwp_save_buf[256]; seprintf(uwp_save_buf, lastof(uwp_save_buf), "save begin %s fh=%s", filename.c_str(), fh != nullptr ? "ok" : "null"); OpenTTD_UWP_Log(uwp_save_buf);' + $nl + '		}'
 if (-not $saveTxt.Contains($saveFhOld)) { throw "SaveOrLoad fh não encontrado" }
 $saveTxt = $saveTxt.Replace($saveFhOld, $saveFhNew)
 Set-Content -Path $save -Value $saveTxt -NoNewline
