@@ -109,6 +109,7 @@ extern "C" int SDL_main(int argc, char *argv[])
 }
 
 extern "C" int SDL_WinRTRunApp(SDL_main_func mainFunction, void *reserved);
+void SaveToConfig();
 
 [Platform::MTAThread]
 int main(Platform::Array<Platform::String^>^ args)
@@ -122,5 +123,7 @@ int main(Platform::Array<Platform::String^>^ args)
     LogLine("entering SDL_WinRTRunApp");
     int result = SDL_WinRTRunApp(SDL_main, nullptr);
     LogLine("SDL_WinRTRunApp returned");
+    SaveToConfig();
+    LogLine("config saved");
     return result;
 }
