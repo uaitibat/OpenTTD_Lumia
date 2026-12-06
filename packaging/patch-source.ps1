@@ -327,12 +327,14 @@ $oc = Add-LogAround $oc "VideoDriver::GetInstance()->ClaimMousePointer();" "Clai
 $oc = Add-LogAround $oc "InitializeScreenshotFormats();" "InitializeScreenshotFormats"
 $oc = Add-LogAround $oc "BaseSounds::FindSets();" "BaseSounds FindSets"
 $oc = Add-LogAround $oc "BaseMusic::FindSets();" "BaseMusic FindSets"
-$oc = $oc.Replace("if (!BaseSounds::SetSet(sounds_set)) {", 'OpenTTD_UWP_Log("BaseSounds::SetSet begin");' + $nl + 'bool uwp_sounds_set_ok = BaseSounds::SetSet(sounds_set);' + $nl + 'OpenTTD_UWP_Log("BaseSounds::SetSet returned");' + $nl + 'if (!uwp_sounds_set_ok) {')
-$oc = $oc.Replace("if (!BaseMusic::SetSet(music_set)) {", 'OpenTTD_UWP_Log("BaseMusic::SetSet begin");' + $nl + 'bool uwp_music_set_ok = BaseMusic::SetSet(music_set);' + $nl + 'OpenTTD_UWP_Log("BaseMusic::SetSet returned");' + $nl + 'if (!uwp_music_set_ok) {')
+$oc = $oc.Replace("if (!BaseSounds::SetSet(sounds_set)) {", 'OpenTTD_UWP_Log("BaseSounds::SetSet begin");' + $nl + 'bool uwp_sounds_set_ok = BaseSounds::SetSet(sounds_set);' + $nl + 'OpenTTD_UWP_Log(uwp_sounds_set_ok ? "BaseSounds set selected" : "BaseSounds set missing");' + $nl + 'OpenTTD_UWP_Log("BaseSounds::SetSet returned");' + $nl + 'if (!uwp_sounds_set_ok) {')
+$oc = $oc.Replace("if (!BaseMusic::SetSet(music_set)) {", 'OpenTTD_UWP_Log("BaseMusic::SetSet begin");' + $nl + 'bool uwp_music_set_ok = BaseMusic::SetSet(music_set);' + $nl + 'OpenTTD_UWP_Log(uwp_music_set_ok ? "BaseMusic set selected" : "BaseMusic set missing");' + $nl + 'OpenTTD_UWP_Log("BaseMusic::SetSet returned");' + $nl + 'if (!uwp_music_set_ok) {')
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
 $oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
 $oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
+$oc = $oc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$oc = $oc.Replace("ShowOSErrorBox(buf, false);", 'OpenTTD_UWP_Log(buf);' + $nl + 'ShowOSErrorBox(buf, false);')
 Set-Content -Path $o -Value $oc -NoNewline
 
 # O crashlog desktop usa assembly x86; o UWP ARM só precisa da camada Windows e dos stubs.
