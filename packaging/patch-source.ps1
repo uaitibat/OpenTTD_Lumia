@@ -663,6 +663,11 @@ $fioOld = '	f = fopen(buf.c_str(), mode);'
 $fioNew = '	if (mode[0] == ''w'' || mode[0] == ''a'') {' + $nl + '		size_t uwp_pos = buf.find_last_of(PATHSEPCHAR);' + $nl + '		if (uwp_pos != std::string::npos) FioCreateDirectory(buf.substr(0, uwp_pos));' + $nl + '	}' + $nl + '	f = fopen(buf.c_str(), mode);'
 if (-not $fioTxt.Contains($fioOld)) { throw "FioFOpenFileSp fopen não encontrado" }
 $fioTxt = $fioTxt.Replace($fioOld, $fioNew)
+# Saída sempre na pasta gravável do app, nunca no pacote somente-leitura.
+$fioLoopOld = '	FOR_ALL_SEARCHPATHS(sp) {' + $nl + '		f = FioFOpenFileSp(filename, mode, sp, subdir, filesize);' + $nl + '		if (f != nullptr || subdir == NO_DIRECTORY) break;' + $nl + '	}'
+$fioLoopNew = '	if (mode[0] == ''w'' || mode[0] == ''a'') {' + $nl + '		f = FioFOpenFileSp(filename, mode, SP_PERSONAL_DIR, subdir, filesize);' + $nl + '	} else {' + $nl + '		FOR_ALL_SEARCHPATHS(sp) {' + $nl + '			f = FioFOpenFileSp(filename, mode, sp, subdir, filesize);' + $nl + '			if (f != nullptr || subdir == NO_DIRECTORY) break;' + $nl + '		}' + $nl + '	}'
+if (-not $fioTxt.Contains($fioLoopOld)) { throw "FioFOpenFile loop não encontrado" }
+$fioTxt = $fioTxt.Replace($fioLoopOld, $fioLoopNew)
 Set-Content -Path $fio -Value $fioTxt -NoNewline
 
 $save = "openttd/src/saveload/saveload.cpp"
