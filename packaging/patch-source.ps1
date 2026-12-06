@@ -360,6 +360,19 @@ $gc = Add-LogAround $gc "StartupEngines();" "GW StartupEngines"
 $gc = Add-LogAround $gc "StartupDisasters();" "GW StartupDisasters"
 Set-Content -Path $gw -Value $gc -NoNewline
 
+# O log parou em "before GW GfxLoadSprites": instrumenta as etapas internas.
+$gi = "openttd/src/gfxinit.cpp"
+$gic = Get-Content $gi -Raw
+$gic = $gic.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$gic = Add-LogAround $gic "SwitchNewGRFBlitter();" "GFX SwitchNewGRFBlitter"
+$gic = Add-LogAround $gic "VideoDriver::GetInstance()->ClearSystemSprites();" "GFX ClearSystemSprites"
+$gic = Add-LogAround $gic "ClearFontCache();" "GFX ClearFontCache"
+$gic = Add-LogAround $gic "GfxInitSpriteMem();" "GFX GfxInitSpriteMem"
+$gic = Add-LogAround $gic "LoadSpriteTables();" "GFX LoadSpriteTables"
+$gic = Add-LogAround $gic "GfxInitPalettes();" "GFX GfxInitPalettes"
+$gic = Add-LogAround $gic "UpdateCursorSize();" "GFX UpdateCursorSize"
+Set-Content -Path $gi -Value $gic -NoNewline
+
 # O crashlog desktop usa assembly x86; o UWP ARM só precisa da camada Windows e dos stubs.
 $uwpWindowsCmake = @'
 add_files(
