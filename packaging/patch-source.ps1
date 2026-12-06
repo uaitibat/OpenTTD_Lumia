@@ -656,6 +656,28 @@ $bgc = $bgc.Replace("bool HandleBootstrap()", 'extern "C" void OpenTTD_UWP_Log(c
 $bgc = $bgc.Replace("if (BaseGraphics::GetUsedSet() != nullptr) return true;", 'OpenTTD_UWP_Log("HandleBootstrap entered");' + $nl + 'if (BaseGraphics::GetUsedSet() != nullptr) { OpenTTD_UWP_Log("HandleBootstrap graphics set active"); return true; }' + $nl + 'OpenTTD_UWP_Log("HandleBootstrap has no active graphics set");' + $nl + 'char uwp_graphics_sets[2048] = {};' + $nl + 'char *uwp_graphics_sets_end = BaseGraphics::GetSetsList(uwp_graphics_sets, lastof(uwp_graphics_sets));' + $nl + "*uwp_graphics_sets_end = '\0';" + $nl + 'OpenTTD_UWP_Log(uwp_graphics_sets);')
 Set-Content -Path $bg -Value $bgc -NoNewline
 
+# Garantir que save/autosave funcionem: criar diretório de saída e logar falhas.
+$fio = "openttd/src/fileio.cpp"
+$fioTxt = Get-Content $fio -Raw
+$fioOld = '	f = fopen(buf.c_str(), mode);'
+$fioNew = '	if (mode[0] == ''w'' || mode[0] == ''a'') {' + $nl + '		size_t uwp_pos = buf.find_last_of(PATHSEPCHAR);' + $nl + '		if (uwp_pos != std::string::npos) FioCreateDirectory(buf.substr(0, uwp_pos));' + $nl + '	}' + $nl + '	f = fopen(buf.c_str(), mode);'
+if (-not $fioTxt.Contains($fioOld)) { throw "FioFOpenFileSp fopen não encontrado" }
+$fioTxt = $fioTxt.Replace($fioOld, $fioNew)
+Set-Content -Path $fio -Value $fioTxt -NoNewline
+
+$save = "openttd/src/saveload/saveload.cpp"
+$saveTxt = Get-Content $save -Raw
+$saveTxt = $saveTxt.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$saveErrOld = 'static void SaveFileError()' + $nl + '{' + $nl + '	SetDParamStr(0, GetSaveLoadErrorString());'
+$saveErrNew = 'static void SaveFileError()' + $nl + '{' + $nl + '	OpenTTD_UWP_Log("SaveFileError");' + $nl + '	OpenTTD_UWP_Log(GetSaveLoadErrorString());' + $nl + '	SetDParamStr(0, GetSaveLoadErrorString());'
+if (-not $saveTxt.Contains($saveErrOld)) { throw "SaveFileError não encontrado" }
+$saveTxt = $saveTxt.Replace($saveErrOld, $saveErrNew)
+$saveFhOld = '		FILE *fh = (fop == SLO_SAVE) ? FioFOpenFile(filename, "wb", sb) : FioFOpenFile(filename, "rb", sb);'
+$saveFhNew = $saveFhOld + $nl + '		if (fop == SLO_SAVE) {' + $nl + '			char uwp_save_buf[256]; snprintf(uwp_save_buf, sizeof(uwp_save_buf), "save begin %s fh=%s", filename.c_str(), fh != nullptr ? "ok" : "null"); OpenTTD_UWP_Log(uwp_save_buf);' + $nl + '		}'
+if (-not $saveTxt.Contains($saveFhOld)) { throw "SaveOrLoad fh não encontrado" }
+$saveTxt = $saveTxt.Replace($saveFhOld, $saveFhNew)
+Set-Content -Path $save -Value $saveTxt -NoNewline
+
 # Reafirma e valida a lista ARM depois de aplicar todos os diagnósticos.
 $windowsCmakePath = "openttd/src/os/windows/CMakeLists.txt"
 $windowsCmakeText = @'
