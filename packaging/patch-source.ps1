@@ -316,7 +316,7 @@ function Add-LogBefore([string]$source, [string]$needle, [string]$label) {
     return [regex]::Replace($source, $pattern, $evaluator, 1)
 }
 $oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
-$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 4; // UWP ARM: 4 * 8 / 8 = 4 MiB com blitter 8bpp' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 4");' + $nl + '    blitter = "8bpp-optimized";' + $nl + '    OpenTTD_UWP_Log("UWP blitter 8bpp-optimized");' + $nl + '    _cur_resolution.width = 1280;' + $nl + '    _cur_resolution.height = 720;' + $nl + '    _fullscreen = true;' + $nl + '    OpenTTD_UWP_Log("UWP resolution 1280x720");' + $nl + '    _gui_zoom_cfg = ZOOM_LVL_NORMAL;' + $nl + '    OpenTTD_UWP_Log("UWP GUI zoom cfg normal");')
+$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 4; // UWP ARM: 4 * 8 / 8 = 4 MiB com blitter 8bpp' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 4");' + $nl + '    blitter = "8bpp-optimized";' + $nl + '    OpenTTD_UWP_Log("UWP blitter 8bpp-optimized");' + $nl + '    _cur_resolution.width = 854;' + $nl + '    _cur_resolution.height = 480;' + $nl + '    _fullscreen = true;' + $nl + '    OpenTTD_UWP_Log("UWP internal resolution 854x480 scaled 1.5x");' + $nl + '    _gui_zoom_cfg = ZOOM_LVL_OUT_2X;' + $nl + '    OpenTTD_UWP_Log("UWP GUI zoom cfg 2x");')
 $oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
 $oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
 $oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
@@ -342,18 +342,12 @@ $introRepl = '    _gui_zoom = ZOOM_LVL_OUT_8X;' + $nl + '    OpenTTD_UWP_Log("UW
 if (-not [regex]::IsMatch($oc, $introPattern)) { throw "LoadIntroGame pause pattern não encontrado" }
 $oc = [regex]::Replace($oc, $introPattern, $introRepl)
 
-# Menu em 2x para caber, jogo/HUD/cursor em escala normal (maior).
-$menuPat = 'ResetWindowSystem\(\);\r?\n[ \t]*SetupColoursAndInitialWindow\(\);'
-$menuRep = '_gui_zoom = ZOOM_LVL_OUT_2X;' + $nl + 'OpenTTD_UWP_Log("UWP menu widgets 2x");' + $nl + 'ResetWindowSystem();' + $nl + 'SetupColoursAndInitialWindow();' + $nl + '_gui_zoom = ZOOM_LVL_NORMAL;' + $nl + 'UpdateAllVirtCoords();' + $nl + 'OpenTTD_UWP_Log("UWP in-game widgets normal");'
-if (-not [regex]::IsMatch($oc, $menuPat)) { throw "menu window pattern não encontrado" }
-$oc = [regex]::Replace($oc, $menuPat, $menuRep, 1)
-
 # Aplicar o zoom 2x como a mudança manual faz (depois do driver de vídeo existir).
 $zoomPattern = '(?m)^([ \t]*)UpdateGUIZoom\(\);\r?$'
 $zoomEvaluator = [System.Text.RegularExpressions.MatchEvaluator]{
     param($m)
     $indent = $m.Groups[1].Value
-    return $m.Value + $nl + $indent + '_gui_zoom_cfg = ZOOM_LVL_NORMAL;' + $nl + $indent + '_font_zoom_cfg = ZOOM_LVL_NORMAL;' + $nl + $indent + 'UpdateGUIZoom();' + $nl + $indent + '_font_zoom = ZOOM_LVL_NORMAL;' + $nl + $indent + 'UpdateAllVirtCoords();' + $nl + $indent + 'UpdateCursorSize();' + $nl + $indent + 'ReInitAllWindows();' + $nl + $indent + 'char uwp_zoom_buf[64]; sprintf_s(uwp_zoom_buf, sizeof(uwp_zoom_buf), "UWP GUI zoom applied=%d", (int)_gui_zoom);' + $nl + $indent + 'OpenTTD_UWP_Log(uwp_zoom_buf);'
+    return $m.Value + $nl + $indent + '_gui_zoom_cfg = ZOOM_LVL_OUT_2X;' + $nl + $indent + '_font_zoom_cfg = ZOOM_LVL_OUT_2X;' + $nl + $indent + 'UpdateGUIZoom();' + $nl + $indent + '_font_zoom = ZOOM_LVL_OUT_2X;' + $nl + $indent + 'UpdateAllVirtCoords();' + $nl + $indent + 'UpdateCursorSize();' + $nl + $indent + 'ReInitAllWindows();' + $nl + $indent + 'char uwp_zoom_buf[64]; sprintf_s(uwp_zoom_buf, sizeof(uwp_zoom_buf), "UWP GUI zoom applied=%d", (int)_gui_zoom);' + $nl + $indent + 'OpenTTD_UWP_Log(uwp_zoom_buf);'
 }
 if (-not [regex]::IsMatch($oc, $zoomPattern)) { throw "UpdateGUIZoom pattern não encontrado" }
 $oc = [regex]::Replace($oc, $zoomPattern, $zoomEvaluator, 1)
@@ -423,7 +417,7 @@ Set-Content -Path $sc -Value $scc -NoNewline
 $mi = "openttd/src/table/misc_settings.ini"
 $mic = Get-Content $mi -Raw
 $mic = $mic.Replace("def      = 128", "def      = 8")
-$mic = $mic.Replace("def      = ZOOM_LVL_CFG_AUTO", "def      = ZOOM_LVL_NORMAL")
+$mic = $mic.Replace("def      = ZOOM_LVL_CFG_AUTO", "def      = ZOOM_LVL_OUT_2X")
 Set-Content -Path $mi -Value $mic -NoNewline
 
 # Interface fixa em 2x; o viewport da home continua afastado para ficar leve.
@@ -440,7 +434,7 @@ $svc = $svc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl +
 $modeNeedle = 'static void GetAvailableVideoMode(uint *w, uint *h)'
 $modeLf = $modeNeedle + "`n" + '{'
 $modeCr = $modeNeedle + "`r`n" + '{'
-$modeRepl = $modeLf + $nl + '#ifdef OTTD_UWP' + $nl + '    *w = 1280; *h = 720;' + $nl + '    char uwp_mode_buf[128]; sprintf_s(uwp_mode_buf, sizeof(uwp_mode_buf), "UWP mode forced %ux%u", *w, *h); OpenTTD_UWP_Log(uwp_mode_buf);' + $nl + '    return;' + $nl + '#endif'
+$modeRepl = $modeLf + $nl + '#ifdef OTTD_UWP' + $nl + '    *w = 854; *h = 480;' + $nl + '    char uwp_mode_buf[128]; sprintf_s(uwp_mode_buf, sizeof(uwp_mode_buf), "UWP mode forced %ux%u", *w, *h); OpenTTD_UWP_Log(uwp_mode_buf);' + $nl + '    return;' + $nl + '#endif'
 if ($svc.Contains($modeLf)) { $svc = $svc.Replace($modeLf, $modeRepl) }
 elseif ($svc.Contains($modeCr)) { $svc = $svc.Replace($modeCr, $modeRepl) }
 else { throw "GetAvailableVideoMode não encontrado" }
@@ -602,6 +596,8 @@ bool VideoDriver_SDL_Default::AllocateBackingStore(int w, int h, bool force)
             OpenTTD_UWP_Log(renderer_info.name);
         }
         SDL_SetRenderDrawColor(_uwp_renderer, 0, 0, 0, 255);
+        // Renderiza internamente em 854x480 e deixa a SDL escalar para 1280x720.
+        SDL_RenderSetLogicalSize(_uwp_renderer, 854, 480);
     }
 
     if (!force && _sdl_real_surface != nullptr && w == _sdl_real_surface->w && h == _sdl_real_surface->h) return false;
