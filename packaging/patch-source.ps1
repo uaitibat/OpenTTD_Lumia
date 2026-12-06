@@ -684,6 +684,12 @@ if (-not $saveTxt.Contains($saveFhOld)) { throw "SaveOrLoad fh não encontrado" 
 $saveTxt = $saveTxt.Replace($saveFhOld, $saveFhNew)
 Set-Content -Path $save -Value $saveTxt -NoNewline
 
+# Toque no Lumia: sem cursor desenhado; usa diretamente o ponto tocado.
+$gfxCursor = "openttd/src/gfx.cpp"
+$gfxCursorText = Get-Content $gfxCursor -Raw
+$gfxCursorText = $gfxCursorText.Replace('void DrawMouseCursor()' + $nl + '{', 'void DrawMouseCursor()' + $nl + '{' + $nl + '#ifdef OTTD_UWP' + $nl + '    return;' + $nl + '#endif').Replace('void DrawMouseCursor()' + "`n" + '{', 'void DrawMouseCursor()' + "`n" + '{' + "`n" + '#ifdef OTTD_UWP' + "`n" + '    return;' + "`n" + '#endif')
+Set-Content -Path $gfxCursor -Value $gfxCursorText -NoNewline
+
 # Reafirma e valida a lista ARM depois de aplicar todos os diagnósticos.
 $windowsCmakePath = "openttd/src/os/windows/CMakeLists.txt"
 $windowsCmakeText = @'
