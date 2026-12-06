@@ -331,7 +331,10 @@ $oc = $oc.Replace("if (!BaseSounds::SetSet(sounds_set)) {", 'OpenTTD_UWP_Log("Ba
 $oc = $oc.Replace("if (!BaseMusic::SetSet(music_set)) {", 'OpenTTD_UWP_Log("BaseMusic::SetSet begin");' + $nl + 'bool uwp_music_set_ok = BaseMusic::SetSet(music_set);' + $nl + 'OpenTTD_UWP_Log(uwp_music_set_ok ? "BaseMusic set selected" : "BaseMusic set missing");' + $nl + 'OpenTTD_UWP_Log("BaseMusic::SetSet returned");' + $nl + 'if (!uwp_music_set_ok) {')
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(sounddriver, Driver::DT_SOUND);" "sound driver selection"
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(musicdriver, Driver::DT_MUSIC);" "music driver selection"
+$oc = Add-LogAround $oc "GenerateWorld(GWM_EMPTY, 64, 64); // Make the viewport initialization happy" "GenerateWorld empty map"
 $oc = Add-LogAround $oc "LoadIntroGame(false);" "LoadIntroGame"
+$oc = Add-LogAround $oc "CheckForMissingGlyphs();" "CheckForMissingGlyphs"
+$oc = Add-LogAround $oc "RequestNewGRFScan(scanner.release());" "RequestNewGRFScan"
 $oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
 $oc = $oc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
 $oc = $oc.Replace("ShowOSErrorBox(buf, false);", 'OpenTTD_UWP_Log(buf);' + $nl + 'ShowOSErrorBox(buf, false);')
