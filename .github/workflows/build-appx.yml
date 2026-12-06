@@ -15,7 +15,7 @@ concurrency:
 
 env:
   OTTD_REF: 1.11.2
-  APP_VERSION: 1.11.2.27
+  APP_VERSION: 1.11.2.28
   RELEASE_TAG: lumia-latest
   ASSET_NAME: OpenTTD-Lumia-arm.appx
   VCPKG_FORCE_SYSTEM_BINARIES: '1'
@@ -151,6 +151,16 @@ jobs:
           $out = (git clone --depth 1 --branch release-2.32.8 https://github.com/libsdl-org/SDL.git sdl2-src 2>&1 | Out-String)
           Write-Host $out
           if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail-Annotate 'sdl2 clone' $out }
+          # Fixar paisagem na thread da UI, depois que o CoreWindow existe.
+          $sdlApp = "sdl2-src/src/core/winrt/SDL_winrtapp_direct3d.cpp"
+          $sdlText = Get-Content $sdlApp -Raw
+          $sigCr = "void SDL_WinRTApp::SetWindow(CoreWindow ^ window)" + "`r`n" + "{"
+          $sigLf = "void SDL_WinRTApp::SetWindow(CoreWindow ^ window)" + "`n" + "{"
+          $rot = "`r`n    Windows::Graphics::Display::DisplayInformation::AutoRotationPreferences = Windows::Graphics::Display::DisplayOrientations::Landscape | Windows::Graphics::Display::DisplayOrientations::LandscapeFlipped;"
+          if ($sdlText.Contains($sigCr)) { $sdlText = $sdlText.Replace($sigCr, $sigCr + $rot) }
+          elseif ($sdlText.Contains($sigLf)) { $sdlText = $sdlText.Replace($sigLf, $sigLf + $rot) }
+          else { Fail-Annotate 'sdl2 orientation' 'SetWindow nao encontrado' }
+          Set-Content -Path $sdlApp -Value $sdlText -NoNewline
           $cmake = (Get-Command cmake).Source
           $ninja = (Get-Command ninja).Source
           New-Item -ItemType Directory -Force sdl2-build | Out-Null
