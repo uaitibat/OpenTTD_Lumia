@@ -316,7 +316,7 @@ function Add-LogBefore([string]$source, [string]$needle, [string]$label) {
     return [regex]::Replace($source, $pattern, $evaluator, 1)
 }
 $oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
-$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 4; // UWP ARM: 4 * 8 / 8 = 4 MiB com blitter 8bpp' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 4");' + $nl + '    blitter = "8bpp-optimized";' + $nl + '    OpenTTD_UWP_Log("UWP blitter 8bpp-optimized");' + $nl + '    _cur_resolution.width = 1280;' + $nl + '    _cur_resolution.height = 720;' + $nl + '    _fullscreen = true;' + $nl + '    OpenTTD_UWP_Log("UWP resolution 1280x720");' + $nl + '    _gui_zoom_cfg = ZOOM_LVL_OUT_2X;' + $nl + '    OpenTTD_UWP_Log("UWP GUI zoom cfg 2x");')
+$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 4; // UWP ARM: 4 * 8 / 8 = 4 MiB com blitter 8bpp' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 4");' + $nl + '    blitter = "8bpp-optimized";' + $nl + '    OpenTTD_UWP_Log("UWP blitter 8bpp-optimized");' + $nl + '    _cur_resolution.width = 1280;' + $nl + '    _cur_resolution.height = 720;' + $nl + '    _fullscreen = true;' + $nl + '    OpenTTD_UWP_Log("UWP resolution 1280x720");' + $nl + '    _gui_zoom_cfg = ZOOM_LVL_NORMAL;' + $nl + '    OpenTTD_UWP_Log("UWP GUI zoom cfg normal");')
 $oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
 $oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
 $oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
@@ -347,7 +347,7 @@ $zoomPattern = '(?m)^([ \t]*)UpdateGUIZoom\(\);\r?$'
 $zoomEvaluator = [System.Text.RegularExpressions.MatchEvaluator]{
     param($m)
     $indent = $m.Groups[1].Value
-    return $m.Value + $nl + $indent + '_gui_zoom_cfg = ZOOM_LVL_OUT_2X;' + $nl + $indent + 'UpdateGUIZoom();' + $nl + $indent + 'UpdateAllVirtCoords();' + $nl + $indent + 'UpdateCursorSize();' + $nl + $indent + 'ReInitAllWindows();' + $nl + $indent + 'OpenTTD_UWP_Log("UWP GUI zoom 2x applied");'
+    return $m.Value + $nl + $indent + '_gui_zoom_cfg = ZOOM_LVL_NORMAL;' + $nl + $indent + '_font_zoom_cfg = ZOOM_LVL_NORMAL;' + $nl + $indent + 'UpdateGUIZoom();' + $nl + $indent + '_font_zoom = ZOOM_LVL_NORMAL;' + $nl + $indent + 'UpdateAllVirtCoords();' + $nl + $indent + 'UpdateCursorSize();' + $nl + $indent + 'ReInitAllWindows();' + $nl + $indent + 'char uwp_zoom_buf[64]; sprintf_s(uwp_zoom_buf, sizeof(uwp_zoom_buf), "UWP GUI zoom applied=%d", (int)_gui_zoom);' + $nl + $indent + 'OpenTTD_UWP_Log(uwp_zoom_buf);'
 }
 if (-not [regex]::IsMatch($oc, $zoomPattern)) { throw "UpdateGUIZoom pattern não encontrado" }
 $oc = [regex]::Replace($oc, $zoomPattern, $zoomEvaluator, 1)
@@ -417,6 +417,7 @@ Set-Content -Path $sc -Value $scc -NoNewline
 $mi = "openttd/src/table/misc_settings.ini"
 $mic = Get-Content $mi -Raw
 $mic = $mic.Replace("def      = 128", "def      = 8")
+$mic = $mic.Replace("def      = ZOOM_LVL_CFG_AUTO", "def      = ZOOM_LVL_NORMAL")
 Set-Content -Path $mi -Value $mic -NoNewline
 
 # Interface fixa em 2x; o viewport da home continua afastado para ficar leve.
