@@ -316,7 +316,7 @@ function Add-LogBefore([string]$source, [string]$needle, [string]$label) {
     return [regex]::Replace($source, $pattern, $evaluator, 1)
 }
 $oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
-$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 4; // UWP ARM: 4 * 8 / 8 = 4 MiB com blitter 8bpp' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 4");' + $nl + '    blitter = "8bpp-optimized";' + $nl + '    OpenTTD_UWP_Log("UWP blitter 8bpp-optimized");' + $nl + '    _cur_resolution.width = 1280;' + $nl + '    _cur_resolution.height = 720;' + $nl + '    _fullscreen = true;' + $nl + '    OpenTTD_UWP_Log("UWP resolution 1280x720");')
+$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 4; // UWP ARM: 4 * 8 / 8 = 4 MiB com blitter 8bpp' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 4");' + $nl + '    blitter = "8bpp-optimized";' + $nl + '    OpenTTD_UWP_Log("UWP blitter 8bpp-optimized");' + $nl + '    _cur_resolution.width = 1280;' + $nl + '    _cur_resolution.height = 720;' + $nl + '    _fullscreen = true;' + $nl + '    OpenTTD_UWP_Log("UWP resolution 1280x720");' + $nl + '    _gui_zoom_cfg = ZOOM_LVL_OUT_2X;' + $nl + '    UpdateGUIZoom();' + $nl + '    UpdateCursorSize();' + $nl + '    OpenTTD_UWP_Log("UWP GUI zoom fixed 2x");')
 $oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
 $oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
 $oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
@@ -408,6 +408,13 @@ $mi = "openttd/src/table/misc_settings.ini"
 $mic = Get-Content $mi -Raw
 $mic = $mic.Replace("def      = 128", "def      = 8")
 Set-Content -Path $mi -Value $mic -NoNewline
+
+# Interface fixa em 2x; o viewport da home continua afastado para ficar leve.
+$mg = "openttd/src/main_gui.cpp"
+$mgc = Get-Content $mg -Raw
+$mgc = $mgc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$mgc = $mgc.Replace('vp->zoom = _gui_zoom;', 'vp->zoom = ZOOM_LVL_OUT_8X;' + $nl + '	OpenTTD_UWP_Log("UWP title viewport 8x");')
+Set-Content -Path $mg -Value $mgc -NoNewline
 
 # Lumia 640: resolver sempre 1280x720 em paisagem no backend SDL2.
 $sv = "openttd/src/video/sdl2_v.cpp"
