@@ -320,7 +320,6 @@ $oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("
 $oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
 $oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
 $oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
-$oc = $oc.Replace('OpenTTD_UWP_Log("after InitWindowSystem");', 'OpenTTD_UWP_Log("after InitWindowSystem");' + $nl + '    _gui_zoom = ZOOM_LVL_OUT_2X;' + $nl + '    UpdateCursorSize();' + $nl + '    OpenTTD_UWP_Log("UWP GUI zoom fixed 2x");')
 $oc = Add-LogAround $oc 'DEBUG(misc, 1, "Loading blitter...");' "blitter selection"
 $oc = Add-LogAround $oc "DriverFactoryBase::SelectDriver(videodriver, Driver::DT_VIDEO);" "video driver selection"
 $oc = Add-LogAround $oc "NetworkStartUp(); // initialize network-core" "NetworkStartUp"
@@ -342,6 +341,14 @@ $introPattern = 'FixTitleGameZoom\(\);\r?\n[ \t]*_pause_mode = PM_UNPAUSED;'
 $introRepl = '    _gui_zoom = ZOOM_LVL_OUT_8X;' + $nl + '    OpenTTD_UWP_Log("UWP intro zoom out 8x");' + $nl + '    FixTitleGameZoom();' + $nl + '    _pause_mode = PM_PAUSED_NORMAL;' + $nl + '    OpenTTD_UWP_Log("UWP intro paused");'
 if (-not [regex]::IsMatch($oc, $introPattern)) { throw "LoadIntroGame pause pattern não encontrado" }
 $oc = [regex]::Replace($oc, $introPattern, $introRepl)
+
+# Aplicar o zoom 2x como a mudança manual faz (depois do driver de vídeo existir).
+$zoomNeedleLf = "`tUpdateGUIZoom();`n`n`tNetworkStartUp();"
+$zoomNeedleCr = "`tUpdateGUIZoom();`r`n`r`n`tNetworkStartUp();"
+$zoomRepl = "`t_gui_zoom_cfg = ZOOM_LVL_OUT_2X;`n`tUpdateGUIZoom();`n`tUpdateAllVirtCoords();`n`tUpdateCursorSize();`n`tReInitAllWindows();`n`tOpenTTD_UWP_Log(`"UWP GUI zoom 2x applied`");`n`n`tNetworkStartUp();"
+if ($oc.Contains($zoomNeedleLf)) { $oc = $oc.Replace($zoomNeedleLf, $zoomRepl) }
+elseif ($oc.Contains($zoomNeedleCr)) { $oc = $oc.Replace($zoomNeedleCr, $zoomRepl) }
+else { throw "UpdateGUIZoom/NetworkStartUp pattern não encontrado" }
 $oc = Add-LogAround $oc "CheckForMissingGlyphs();" "CheckForMissingGlyphs"
 $oc = Add-LogAround $oc "RequestNewGRFScan(scanner.release());" "RequestNewGRFScan"
 $oc = Add-LogAround $oc "VideoDriver::GetInstance()->MainLoop();" "VideoDriver MainLoop"
