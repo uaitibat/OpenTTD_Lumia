@@ -697,8 +697,10 @@ $sdbc = $sdbc.Replace($pollOld, $touchHelper + $nl + $pollOld)
 $touchCases = @'
 #ifdef OTTD_UWP
 		case SDL_FINGERDOWN: {
-			int x = (int)(ev.tfinger.x * this->sdl_window->w);
-			int y = (int)(ev.tfinger.y * this->sdl_window->h);
+			int win_w = 0, win_h = 0;
+			SDL_GetWindowSize(this->sdl_window, &win_w, &win_h);
+			int x = (int)(ev.tfinger.x * win_w);
+			int y = (int)(ev.tfinger.y * win_h);
 			UwpAddTouch(ev.tfinger.fingerId, SDL_GetTicks(), x, y);
 			if (_uwp_touch_count == 2) _uwp_two_finger_last_y = y;
 			_cursor.UpdateCursorPosition(x, y, true);
@@ -707,8 +709,10 @@ $touchCases = @'
 		}
 
 		case SDL_FINGERMOTION: {
-			int x = (int)(ev.tfinger.x * this->sdl_window->w);
-			int y = (int)(ev.tfinger.y * this->sdl_window->h);
+			int win_w = 0, win_h = 0;
+			SDL_GetWindowSize(this->sdl_window, &win_w, &win_h);
+			int x = (int)(ev.tfinger.x * win_w);
+			int y = (int)(ev.tfinger.y * win_h);
 			UwpTouchFinger *f = UwpFindTouch(ev.tfinger.fingerId);
 			if (_uwp_touch_count >= 2) {
 				if (_uwp_two_finger_last_y >= 0) {
