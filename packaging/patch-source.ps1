@@ -726,7 +726,6 @@ $touchCases = @'
 				if (f->moved) {
 					if (!f->button_down) {
 						_left_button_down = true;
-						_left_button_clicked = true;
 						f->button_down = true;
 					}
 					_cursor.UpdateCursorPosition(x, y, true);
@@ -747,7 +746,6 @@ $touchCases = @'
 					_left_button_clicked = false;
 				} else if (!f->moved && held < 500) {
 					_left_button_down = true;
-					_left_button_clicked = true;
 					HandleMouseEvents();
 					_left_button_down = false;
 					_left_button_clicked = false;
