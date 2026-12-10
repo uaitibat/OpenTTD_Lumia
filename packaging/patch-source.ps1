@@ -688,9 +688,11 @@ static void UwpRemoveTouch(SDL_FingerID id)
 }
 #endif
 '@
+$sdb = "openttd/src/video/sdl2_v.cpp"
+$sdbc = Get-Content $sdb -Raw
 $pollOld = 'bool VideoDriver_SDL_Base::PollEvent()'
-if (-not $sdc.Contains($pollOld)) { throw "PollEvent não encontrado" }
-$sdc = $sdc.Replace($pollOld, $touchHelper + $nl + $pollOld)
+if (-not $sdbc.Contains($pollOld)) { throw "PollEvent não encontrado" }
+$sdbc = $sdbc.Replace($pollOld, $touchHelper + $nl + $pollOld)
 
 $touchCases = @'
 #ifdef OTTD_UWP
@@ -760,8 +762,9 @@ $touchCases = @'
 #endif
 '@
 $switchOld = '	switch (ev.type) {' + $nl + '		case SDL_MOUSEMOTION:'
-if (-not $sdc.Contains($switchOld)) { throw "PollEvent switch não encontrado (LF)" }
-$sdc = $sdc.Replace($switchOld, '	switch (ev.type) {' + $nl + $touchCases + $nl + '		case SDL_MOUSEMOTION:')
+if (-not $sdbc.Contains($switchOld)) { throw "PollEvent switch não encontrado (LF)" }
+$sdbc = $sdbc.Replace($switchOld, '	switch (ev.type) {' + $nl + $touchCases + $nl + '		case SDL_MOUSEMOTION:')
+Set-Content -Path $sdb -Value $sdbc -NoNewline
 
 $sdc = Wrap-CppFunctionForUwp $sdc "void VideoDriver_SDL_Default::Paint()" $uwpPaint
 $sdc = Wrap-CppFunctionForUwp $sdc "bool VideoDriver_SDL_Default::AllocateBackingStore(int w, int h, bool force)" $uwpAllocate
