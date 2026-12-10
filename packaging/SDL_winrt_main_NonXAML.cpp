@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include "SDL_main.h"
+#include <SDL_hints.h>
 #ifdef main
 #undef main
 #endif
@@ -120,6 +121,10 @@ int main(Platform::Array<Platform::String^>^ args)
     DisplayInformation::AutoRotationPreferences = DisplayOrientations::Landscape |
                                                  DisplayOrientations::LandscapeFlipped;
     LogLine("landscape locked");
+    // Eventos de dedo são tratados pelo driver SDL2 do OpenTTD; evita mouse sintético duplicado.
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+    SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+    LogLine("touch mouse synthesis disabled");
     LogLine("entering SDL_WinRTRunApp");
     int result = SDL_WinRTRunApp(SDL_main, nullptr);
     LogLine("SDL_WinRTRunApp returned");

@@ -645,6 +645,124 @@ bool VideoDriver_SDL_Default::AllocateBackingStore(int w, int h, bool force)
 }
 '@
 
+# Toque estilo celular: tap, arrasto de um dedo, long-press e rolagem com dois dedos.
+$touchHelper = @'
+#ifdef OTTD_UWP
+struct UwpTouchFinger {
+    SDL_FingerID id;
+    Uint32 down_ms;
+    int last_x;
+    int last_y;
+    bool moved;
+    bool button_down;
+};
+static UwpTouchFinger _uwp_touch_fingers[8];
+static int _uwp_touch_count = 0;
+static int _uwp_two_finger_last_y = -1;
+
+static UwpTouchFinger *UwpFindTouch(SDL_FingerID id)
+{
+    for (int i = 0; i < _uwp_touch_count; i++) {
+        if (_uwp_touch_fingers[i].id == id) return &_uwp_touch_fingers[i];
+    }
+    return nullptr;
+}
+
+static void UwpAddTouch(SDL_FingerID id, Uint32 now, int x, int y)
+{
+    if (_uwp_touch_count >= 8) return;
+    UwpTouchFinger &f = _uwp_touch_fingers[_uwp_touch_count++];
+    f.id = id; f.down_ms = now; f.last_x = x; f.last_y = y;
+    f.moved = false; f.button_down = false;
+}
+
+static void UwpRemoveTouch(SDL_FingerID id)
+{
+    for (int i = 0; i < _uwp_touch_count; i++) {
+        if (_uwp_touch_fingers[i].id == id) {
+            for (int j = i + 1; j < _uwp_touch_count; j++) _uwp_touch_fingers[j - 1] = _uwp_touch_fingers[j];
+            _uwp_touch_count--;
+            return;
+        }
+    }
+}
+#endif
+'@
+$pollOld = 'bool VideoDriver_SDL_Base::PollEvent()'
+if (-not $sdc.Contains($pollOld)) { throw "PollEvent não encontrado" }
+$sdc = $sdc.Replace($pollOld, $touchHelper + $nl + $pollOld)
+
+$touchCases = @'
+#ifdef OTTD_UWP
+		case SDL_FINGERDOWN: {
+			int x = (int)(ev.tfinger.x * this->sdl_window->w);
+			int y = (int)(ev.tfinger.y * this->sdl_window->h);
+			UwpAddTouch(ev.tfinger.fingerId, SDL_GetTicks(), x, y);
+			if (_uwp_touch_count == 2) _uwp_two_finger_last_y = y;
+			_cursor.UpdateCursorPosition(x, y, true);
+			HandleMouseEvents();
+			break;
+		}
+
+		case SDL_FINGERMOTION: {
+			int x = (int)(ev.tfinger.x * this->sdl_window->w);
+			int y = (int)(ev.tfinger.y * this->sdl_window->h);
+			UwpTouchFinger *f = UwpFindTouch(ev.tfinger.fingerId);
+			if (_uwp_touch_count >= 2) {
+				if (_uwp_two_finger_last_y >= 0) {
+					int dy = y - _uwp_two_finger_last_y;
+					if (dy > 4) _cursor.wheel++;
+					else if (dy < -4) _cursor.wheel--;
+				}
+				_uwp_two_finger_last_y = y;
+			} else if (f != nullptr) {
+				if (!f->moved && (abs(x - f->last_x) > 8 || abs(y - f->last_y) > 8)) f->moved = true;
+				if (f->moved) {
+					if (!f->button_down) {
+						_left_button_down = true;
+						_left_button_clicked = true;
+						f->button_down = true;
+					}
+					_cursor.UpdateCursorPosition(x, y, true);
+					HandleMouseEvents();
+				}
+				f->last_x = x;
+				f->last_y = y;
+			}
+			break;
+		}
+
+		case SDL_FINGERUP: {
+			UwpTouchFinger *f = UwpFindTouch(ev.tfinger.fingerId);
+			if (f != nullptr) {
+				Uint32 held = SDL_GetTicks() - f->down_ms;
+				if (f->button_down) {
+					_left_button_down = false;
+					_left_button_clicked = false;
+				} else if (!f->moved && held < 500) {
+					_left_button_down = true;
+					_left_button_clicked = true;
+					HandleMouseEvents();
+					_left_button_down = false;
+					_left_button_clicked = false;
+				} else if (!f->moved && held >= 500) {
+					_right_button_down = true;
+					_right_button_clicked = true;
+					HandleMouseEvents();
+					_right_button_down = false;
+				}
+				UwpRemoveTouch(ev.tfinger.fingerId);
+			}
+			if (_uwp_touch_count < 2) _uwp_two_finger_last_y = -1;
+			HandleMouseEvents();
+			break;
+		}
+#endif
+'@
+$switchOld = '	switch (ev.type) {' + $nl + '		case SDL_MOUSEMOTION:'
+if (-not $sdc.Contains($switchOld)) { throw "PollEvent switch não encontrado (LF)" }
+$sdc = $sdc.Replace($switchOld, '	switch (ev.type) {' + $nl + $touchCases + $nl + '		case SDL_MOUSEMOTION:')
+
 $sdc = Wrap-CppFunctionForUwp $sdc "void VideoDriver_SDL_Default::Paint()" $uwpPaint
 $sdc = Wrap-CppFunctionForUwp $sdc "bool VideoDriver_SDL_Default::AllocateBackingStore(int w, int h, bool force)" $uwpAllocate
 Set-Content -Path $sd -Value $sdc -NoNewline
