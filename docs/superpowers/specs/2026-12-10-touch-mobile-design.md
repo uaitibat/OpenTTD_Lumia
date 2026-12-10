@@ -48,8 +48,19 @@ O usuário quer jogar no Lumia 640 LTE como no port Android: o dedo é o mouse. 
 4. Atualizar o workflow para validar o patch e publicar versão nova (`1.11.2.52` ou superior).
 5. Validar no Lumia com prints e log: toque em botão do menu, clique em tile, arrasto de construção, rolagem com dois dedos, clique direito por long-press.
 
+## Decisões do builder (marcadas como minhas, não do usuário)
+
+- Long-press de ~500 ms: ao disparar, o botão esquerdo é solto e o direito passa a ser sustentado até o dedo levantar. Se não houver movimento, é um clique direito; se houver, é um arrasto com botão direito. Isso preserva demolição e ferramentas que usam right-drag.
+- Segundo dedo durante um arrasto de construção: o arrasto esquerdo fica suspenso enquanto os dois dedos rolam o mapa e é retomado quando um dedo levanta. Evita pintar tiles acidentalmente durante a rolagem.
+- Rolagem com dois dedos afeta apenas o viewport do mapa, não qualquer janela sob o dedo, e segue o conteúdo no sentido do movimento dos dedos.
+- Implementação preferida: manter a síntese de mouse da SDL para tap/arrasto, porque o código da SDL 2.32.8 já gera `SDL_MOUSEMOTION` + botão esquerdo com `which = SDL_TOUCH_MOUSEID`; adicionar só long-press e rolagem com dois dedos, com deduplicação. Se o aparelho mostrar que tap/arrasto básicos não funcionam, aí sim desligar a síntese e reimplementar os três eventos.
+
 ## What's left to the builder
 
 - Escolher entre injetar eventos SDL sintéticos via `SDL_PushEvent` ou chamar diretamente os handlers internos do OpenTTD (`HandleMouseEvents`), conforme o que compilar de forma mais segura no SDL2 UWP.
 - Ajustar os limiares de long-press e de delta de rolagem após teste no aparelho.
 - Remover ou deixar `packaging/patch-sdl2.ps1` sem uso, conforme o patch final.
+
+## Pergunta em aberto para o usuário
+
+- Na versão atual, quando você toca diretamente num botão do menu ou num tile, ele reage no ato, ou você precisa de algum gesto extra antes do clique? O código da SDL sugere que tap e arrasto de um dedo já deveriam funcionar; a resposta decide se desligamos a síntese de mouse ou só acrescentamos long-press/duis dedos.
