@@ -61,6 +61,6 @@ O usuário quer jogar no Lumia 640 LTE como no port Android: o dedo é o mouse. 
 - Ajustar os limiares de long-press e de delta de rolagem após teste no aparelho.
 - Remover ou deixar `packaging/patch-sdl2.ps1` sem uso, conforme o patch final.
 
-## Pergunta em aberto para o usuário
+## Resposta do usuário
 
-- Na versão atual, quando você toca diretamente num botão do menu ou num tile, ele reage no ato, ou você precisa de algum gesto extra antes do clique? O código da SDL sugere que tap e arrasto de um dedo já deveriam funcionar; a resposta decide se desligamos a síntese de mouse ou só acrescentamos long-press/duis dedos.
+- “Só 1 clique”: um toque direto já gera o clique, sem gesto extra. Portanto **mantemos a síntese de mouse da SDL** para tap/arrasto básicos e o trabalho se limita a long-press para botão direito e rolagem com dois dedos, com deduplicação para não duplicar eventos.
