@@ -1,0 +1,55 @@
+# OpenTTD Lumia — toque estilo celular (abordagem A)
+
+## Intent e why
+
+O usuário quer jogar no Lumia 640 LTE como no port Android: o dedo é o mouse. Hoje o toque chega como cursor/mouse em UWP; `DrawMouseCursor()` já foi desligado no build UWP, mas o comportamento de entrada continua de desktop. A meta é tocar no alvo e agir ali, sem mover um cursor separado, mantendo HUD/escala sob controle do próprio OpenTTD.
+
+## Goals
+
+- Toque simples (tap) gera clique esquerdo na posição tocada.
+- Arrastar com um dedo sustenta o botão esquerdo, para ferramentas de construção/arrasto.
+- Dois dedos rolam o mapa, como no Android.
+- Pressionar e segurar (~500 ms) gera clique direito, para ações que o OpenTTD espera de mouse direito.
+- Nenhum cursor desenhado pelo OpenTTD no build UWP (já implementado).
+- Nenhuma duplicação de evento: toque não deve virar mouse sintético além da tradução controlada.
+
+## Non-goals
+
+- Redesenhar a interface do OpenTTD para mobile.
+- Pinch-zoom nesta primeira versão.
+- Arrastar diálogos para a borda nesta primeira versão.
+- Reativar save/autosave; está fora do escopo atual por pedido do usuário.
+- Forçar resolução, GUI zoom ou font zoom no código. A escala continua vinda da configuração salva pelo jogo.
+
+## Constraints
+
+- UWP ARM32, Windows 10 Mobile 1703+, SDL2 2.32.8 estático compilado no GitHub Actions (`windows-2022`).
+- Build e publicação acontecem em `.github/workflows/build-appx.yml`, release única `lumia-latest`.
+- Estado atual estável: `1.11.2.51`. Qualquer mudança precisa subir a versão para sideload.
+- O OpenTTD upstream 1.11.2 não trata `SDL_FINGERDOWN/UP/MOTION`; o port Android usa emulação de mouse da SDL 1.2, não código do OpenTTD.
+- Tentativa anterior em `packaging/patch-sdl2.ps1` trocou `WINRT_IsTouchEvent` inteiro e quebrou o step `Build SDL2`. Não repetir esse formato: patch estreito, com validação explícita e falha rápida.
+
+## Approaches consideradas
+
+- **A — traduzir eventos de dedo na camada SDL/OpenTTD (escolhida).** Consumir `SDL_FINGERDOWN`, `SDL_FINGERMOTION`, `SDL_FINGERUP`, converter para os eventos de mouse que o OpenTTD já entende e desligar o mouse sintético da SDL. Não altera simulação, GUI ou save. É a mesma ideia da emulação Android e é reversível.
+- **B — traduzir toque no driver de vídeo do OpenTTD.**Mais controlável para gestos, porém mexe em `sdl2_v.cpp` e aumenta a superfície de risco no motor.
+- **C — Direct Manipulation nativa do Windows.** Mais “nativa”, porém bem maior e demorada para acertar no Lumia.
+
+## How
+
+1. No build da SDL2, adicionar patch estreito em `SDL_winrtpointerinput.cpp` ou, preferencialmente, desativar a síntese de mouse por toque com `SDL_HINT_TOUCH_MOUSE_EVENTS=0` e tratar os eventos de dedo no OpenTTD.
+2. No `VideoDriver_SDL_Base::PollEvent()` (`openttd/src/video/sdl2_v.cpp`), adicionar casos para `SDL_FINGERDOWN`, `SDL_FINGERMOTION`, `SDL_FINGERUP`:
+   - converter `ev.tfinger.x/y` (0..1) para coordenadas da janela;
+   - gerar `SDL_MOUSEMOTION` e `SDL_MOUSEBUTTONDOWN/UP` com `which = SDL_TOUCH_MOUSEID`;
+   - manter estado por `fingerId` para transformar arrasto em botão sustentado;
+   - com dois dedos, converter o delta do centroide em eventos de rolagem;
+   - com timeout de ~500 ms sem movimento, converter em botão direito.
+3. Manter `DrawMouseCursor()` desligado em `OTTD_UWP` e não reintroduzir forçamento de `gui_zoom`.
+4. Atualizar o workflow para validar o patch e publicar versão nova (`1.11.2.52` ou superior).
+5. Validar no Lumia com prints e log: toque em botão do menu, clique em tile, arrasto de construção, rolagem com dois dedos, clique direito por long-press.
+
+## What's left to the builder
+
+- Escolher entre injetar eventos SDL sintéticos via `SDL_PushEvent` ou chamar diretamente os handlers internos do OpenTTD (`HandleMouseEvents`), conforme o que compilar de forma mais segura no SDL2 UWP.
+- Ajustar os limiares de long-press e de delta de rolagem após teste no aparelho.
+- Remover ou deixar `packaging/patch-sdl2.ps1` sem uso, conforme o patch final.
