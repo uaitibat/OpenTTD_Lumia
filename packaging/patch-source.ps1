@@ -648,6 +648,7 @@ bool VideoDriver_SDL_Default::AllocateBackingStore(int w, int h, bool force)
 # Toque estilo celular: tap, arrasto de um dedo, long-press e rolagem com dois dedos.
 $touchHelper = @'
 #ifdef OTTD_UWP
+extern "C" void OpenTTD_UWP_Log(const char *);
 struct UwpTouchFinger {
     SDL_FingerID id;
     Uint32 down_ms;
@@ -704,6 +705,9 @@ $touchCases = @'
 			UwpAddTouch(ev.tfinger.fingerId, SDL_GetTicks(), x, y);
 			if (_uwp_touch_count == 2) _uwp_two_finger_last_y = y;
 			_cursor.UpdateCursorPosition(x, y, true);
+			{
+				char uwp_log[128]; seprintf(uwp_log, lastof(uwp_log), "UWP finger down id=%llu count=%d x=%d y=%d", (unsigned long long)ev.tfinger.fingerId, _uwp_touch_count, x, y); OpenTTD_UWP_Log(uwp_log);
+			}
 			HandleMouseEvents();
 			break;
 		}
@@ -721,6 +725,7 @@ $touchCases = @'
 					else if (dy < -4) _cursor.wheel--;
 				}
 				_uwp_two_finger_last_y = y;
+				char uwp_log[128]; seprintf(uwp_log, lastof(uwp_log), "UWP two-finger motion y=%d wheel=%d", y, (int)_cursor.wheel); OpenTTD_UWP_Log(uwp_log);
 			} else if (f != nullptr) {
 				if (!f->moved && (abs(x - f->last_x) > 8 || abs(y - f->last_y) > 8)) f->moved = true;
 				if (f->moved) {
@@ -729,6 +734,7 @@ $touchCases = @'
 						f->button_down = true;
 					}
 					_cursor.UpdateCursorPosition(x, y, true);
+					char uwp_log[128]; seprintf(uwp_log, lastof(uwp_log), "UWP drag motion moved=%d x=%d y=%d", f->moved ? 1 : 0, x, y); OpenTTD_UWP_Log(uwp_log);
 					HandleMouseEvents();
 				}
 				f->last_x = x;
@@ -741,6 +747,9 @@ $touchCases = @'
 			UwpTouchFinger *f = UwpFindTouch(ev.tfinger.fingerId);
 			if (f != nullptr) {
 				Uint32 held = SDL_GetTicks() - f->down_ms;
+				{
+					char uwp_log[128]; seprintf(uwp_log, lastof(uwp_log), "UWP finger up held=%u moved=%d button=%d count=%d", held, f->moved ? 1 : 0, f->button_down ? 1 : 0, _uwp_touch_count); OpenTTD_UWP_Log(uwp_log);
+				}
 				if (f->button_down) {
 					_left_button_down = false;
 					_left_button_clicked = false;
