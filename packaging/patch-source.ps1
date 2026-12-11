@@ -515,6 +515,10 @@ $uwpPaint = @'
 void VideoDriver_SDL_Default::Paint()
 {
     PerformanceMeasurer framerate(PFE_VIDEO);
+    static Uint32 uwp_paint_total = 0;
+    static Uint32 uwp_paint_count = 0;
+    static Uint32 uwp_paint_max = 0;
+    Uint32 uwp_paint_start = SDL_GetTicks();
     if (IsEmptyRect(this->dirty_rect) && _cur_palette.count_dirty == 0) return;
 
     bool palette_changed = _cur_palette.count_dirty != 0;
@@ -568,6 +572,18 @@ void VideoDriver_SDL_Default::Paint()
         return;
     }
     SDL_RenderPresent(_uwp_renderer);
+    Uint32 uwp_paint_ms = SDL_GetTicks() - uwp_paint_start;
+    uwp_paint_total += uwp_paint_ms;
+    uwp_paint_count++;
+    if (uwp_paint_ms > uwp_paint_max) uwp_paint_max = uwp_paint_ms;
+    if (uwp_paint_count >= 60) {
+        char uwp_paint_buf[128];
+        seprintf(uwp_paint_buf, lastof(uwp_paint_buf), "UWP paint avg=%u ms max=%u ms", uwp_paint_total / uwp_paint_count, uwp_paint_max);
+        OpenTTD_UWP_Log(uwp_paint_buf);
+        uwp_paint_total = 0;
+        uwp_paint_count = 0;
+        uwp_paint_max = 0;
+    }
     this->dirty_rect = {};
 }
 '@
