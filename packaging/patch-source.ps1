@@ -645,37 +645,52 @@ bool VideoDriver_SDL_Default::AllocateBackingStore(int w, int h, bool force)
 }
 '@
 
-# Mantém a emulação de mouse da SDL para toque/clique/arrasto e acrescenta só rolagem com dois dedos.
+# Mantém a emulação de mouse da SDL para toque/clique/arrasto e acrescenta zoom por pinça.
 $zoomHelper = @'
 #ifdef OTTD_UWP
 extern "C" void OpenTTD_UWP_Log(const char *);
-static SDL_FingerID _uwp_zoom_ids[8];
-static int _uwp_zoom_y[8];
-static int _uwp_zoom_count = 0;
-static int _uwp_zoom_last_y = -1;
+static SDL_FingerID _uwp_pinch_ids[8];
+static int _uwp_pinch_x[8];
+static int _uwp_pinch_y[8];
+static int _uwp_pinch_count = 0;
+static int _uwp_pinch_last_dist = -1;
 
-static void UwpZoomAdd(SDL_FingerID id, int y)
+static int UwpPinchDistance()
 {
-    if (_uwp_zoom_count >= 8) return;
-    _uwp_zoom_ids[_uwp_zoom_count] = id;
-    _uwp_zoom_y[_uwp_zoom_count] = y;
-    _uwp_zoom_count++;
+    if (_uwp_pinch_count < 2) return -1;
+    int dx = _uwp_pinch_x[0] - _uwp_pinch_x[1];
+    int dy = _uwp_pinch_y[0] - _uwp_pinch_y[1];
+    if (dx < 0) dx = -dx;
+    if (dy < 0) dy = -dy;
+    return dx + dy;
 }
 
-static void UwpZoomSetY(SDL_FingerID id, int y)
+static void UwpPinchAdd(SDL_FingerID id, int x, int y)
 {
-    for (int i = 0; i < _uwp_zoom_count; i++) if (_uwp_zoom_ids[i] == id) { _uwp_zoom_y[i] = y; return; }
+    if (_uwp_pinch_count >= 8) return;
+    _uwp_pinch_ids[_uwp_pinch_count] = id;
+    _uwp_pinch_x[_uwp_pinch_count] = x;
+    _uwp_pinch_y[_uwp_pinch_count] = y;
+    _uwp_pinch_count++;
 }
 
-static void UwpZoomRemove(SDL_FingerID id)
+static void UwpPinchSet(SDL_FingerID id, int x, int y)
 {
-    for (int i = 0; i < _uwp_zoom_count; i++) {
-        if (_uwp_zoom_ids[i] == id) {
-            for (int j = i + 1; j < _uwp_zoom_count; j++) {
-                _uwp_zoom_ids[j - 1] = _uwp_zoom_ids[j];
-                _uwp_zoom_y[j - 1] = _uwp_zoom_y[j];
+    for (int i = 0; i < _uwp_pinch_count; i++) {
+        if (_uwp_pinch_ids[i] == id) { _uwp_pinch_x[i] = x; _uwp_pinch_y[i] = y; return; }
+    }
+}
+
+static void UwpPinchRemove(SDL_FingerID id)
+{
+    for (int i = 0; i < _uwp_pinch_count; i++) {
+        if (_uwp_pinch_ids[i] == id) {
+            for (int j = i + 1; j < _uwp_pinch_count; j++) {
+                _uwp_pinch_ids[j - 1] = _uwp_pinch_ids[j];
+                _uwp_pinch_x[j - 1] = _uwp_pinch_x[j];
+                _uwp_pinch_y[j - 1] = _uwp_pinch_y[j];
             }
-            _uwp_zoom_count--;
+            _uwp_pinch_count--;
             return;
         }
     }
@@ -693,40 +708,37 @@ $zoomCases = @'
 		case SDL_FINGERDOWN: {
 			int win_w = 0, win_h = 0;
 			SDL_GetWindowSize(this->sdl_window, &win_w, &win_h);
-			int y = (int)(ev.tfinger.y * win_h);
-			UwpZoomAdd(ev.tfinger.fingerId, y);
-			if (_uwp_zoom_count == 2) _uwp_zoom_last_y = (UwpZoomAverageY_placeholder);
+			UwpPinchAdd(ev.tfinger.fingerId, (int)(ev.tfinger.x * win_w), (int)(ev.tfinger.y * win_h));
+			if (_uwp_pinch_count == 2) _uwp_pinch_last_dist = UwpPinchDistance();
 			break;
 		}
 
 		case SDL_FINGERMOTION: {
 			int win_w = 0, win_h = 0;
 			SDL_GetWindowSize(this->sdl_window, &win_w, &win_h);
-			UwpZoomSetY(ev.tfinger.fingerId, (int)(ev.tfinger.y * win_h));
-			if (_uwp_zoom_count >= 2) {
-				int cy = UwpZoomAverageY();
-				if (_uwp_zoom_last_y >= 0) {
-					int dy = cy - _uwp_zoom_last_y;
-					if (dy > 3) _cursor.wheel += dy / 4;
-					else if (dy < -3) _cursor.wheel -= (-dy) / 4;
-					char uwp_log[128]; seprintf(uwp_log, lastof(uwp_log), "UWP two-finger centroid y=%d dy=%d wheel=%d", cy, dy, (int)_cursor.wheel); OpenTTD_UWP_Log(uwp_log);
+			UwpPinchSet(ev.tfinger.fingerId, (int)(ev.tfinger.x * win_w), (int)(ev.tfinger.y * win_h));
+			if (_uwp_pinch_count >= 2) {
+				int dist = UwpPinchDistance();
+				int delta = dist - _uwp_pinch_last_dist;
+				if (delta > 12) {
+					for (int k = 0; k < delta / 12; k++) _cursor.wheel--;
+				} else if (delta < -12) {
+					for (int k = 0; k < (-delta) / 12; k++) _cursor.wheel++;
 				}
-				_uwp_zoom_last_y = cy;
+				char uwp_log[128]; seprintf(uwp_log, lastof(uwp_log), "UWP pinch dist=%d delta=%d wheel=%d", dist, delta, (int)_cursor.wheel); OpenTTD_UWP_Log(uwp_log);
+				_uwp_pinch_last_dist = dist;
 				HandleMouseEvents();
 			}
 			break;
 		}
 
 		case SDL_FINGERUP: {
-			UwpZoomRemove(ev.tfinger.fingerId);
-			if (_uwp_zoom_count < 2) _uwp_zoom_last_y = -1;
+			UwpPinchRemove(ev.tfinger.fingerId);
+			if (_uwp_pinch_count < 2) _uwp_pinch_last_dist = -1;
 			break;
 		}
 #endif
 '@
-# helper de média
-$sdbc = $sdbc.Replace('static void UwpZoomRemove(SDL_FingerID id)', 'static int UwpZoomAverageY()' + $nl + '{' + $nl + '    if (_uwp_zoom_count == 0) return -1;' + $nl + '    int sum = 0;' + $nl + '    for (int i = 0; i < _uwp_zoom_count; i++) sum += _uwp_zoom_y[i];' + $nl + '    return sum / _uwp_zoom_count;' + $nl + '}' + $nl + $nl + 'static void UwpZoomRemove(SDL_FingerID id)')
-$zoomCases = $zoomCases.Replace('UwpZoomAverageY_placeholder', 'UwpZoomAverageY()')
 $switchOld = '	switch (ev.type) {' + $nl + '		case SDL_MOUSEMOTION:'
 if (-not $sdbc.Contains($switchOld)) { throw "PollEvent switch não encontrado" }
 $sdbc = $sdbc.Replace($switchOld, '	switch (ev.type) {' + $nl + $zoomCases + $nl + '		case SDL_MOUSEMOTION:')
