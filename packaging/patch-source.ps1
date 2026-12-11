@@ -316,7 +316,7 @@ function Add-LogBefore([string]$source, [string]$needle, [string]$label) {
     return [regex]::Replace($source, $pattern, $evaluator, 1)
 }
 $oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
-$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 4; // UWP ARM: 4 * 8 / 8 = 4 MiB com blitter 8bpp' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 4");' + $nl + '    blitter = "8bpp-optimized";' + $nl + '    OpenTTD_UWP_Log("UWP blitter 8bpp-optimized");' + $nl + '    _cur_resolution.width = 1280;' + $nl + '    _cur_resolution.height = 720;' + $nl + '    _fullscreen = true;' + $nl + '    OpenTTD_UWP_Log("UWP resolution 1280x720");' + $nl + '    _savegame_format[0] = (char)''n''; _savegame_format[1] = (char)''o''; _savegame_format[2] = (char)''n''; _savegame_format[3] = (char)''e''; _savegame_format[4] = 0;' + $nl + '    OpenTTD_UWP_Log("UWP save format none");' + $nl + '    _settings_client.gui.scroll_mode = VSM_MAP_LMB;' + $nl + '    OpenTTD_UWP_Log("UWP scroll mode LMB");')
+$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 4; // UWP ARM: 4 * 8 / 8 = 4 MiB com blitter 8bpp' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 4");' + $nl + '    blitter = "8bpp-simple";' + $nl + '    OpenTTD_UWP_Log("UWP blitter 8bpp-simple");' + $nl + '    _cur_resolution.width = 1280;' + $nl + '    _cur_resolution.height = 720;' + $nl + '    _fullscreen = true;' + $nl + '    OpenTTD_UWP_Log("UWP resolution 1280x720");' + $nl + '    _savegame_format[0] = (char)''n''; _savegame_format[1] = (char)''o''; _savegame_format[2] = (char)''n''; _savegame_format[3] = (char)''e''; _savegame_format[4] = 0;' + $nl + '    OpenTTD_UWP_Log("UWP save format none");' + $nl + '    _settings_client.gui.scroll_mode = VSM_MAP_LMB;' + $nl + '    OpenTTD_UWP_Log("UWP scroll mode LMB");' + $nl + '    _settings_client.gui.refresh_rate = 30;' + $nl + '    OpenTTD_UWP_Log("UWP refresh rate 30");')
 $oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
 $oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
 $oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
@@ -411,6 +411,10 @@ $mic = $mic.Replace("def      = 128", "def      = 8")
 Set-Content -Path $mi -Value $mic -NoNewline
 $st = "openttd/src/table/settings.ini"
 $stt = Get-Content $st -Raw
+$refreshOld = 'var      = gui.refresh_rate' + $nl + 'type     = SLE_UINT16' + $nl + 'flags    = SLF_NOT_IN_SAVE | SLF_NO_NETWORK_SYNC' + $nl + 'def      = 60'
+$refreshNew = $refreshOld.Replace('def      = 60', 'def      = 30')
+if (-not $stt.Contains($refreshOld)) { throw "gui.refresh_rate default não encontrado" }
+$stt = $stt.Replace($refreshOld, $refreshNew)
 $scrollOld = 'var      = gui.scroll_mode' + $nl + 'type     = SLE_UINT8' + $nl + 'flags    = SLF_NOT_IN_SAVE | SLF_NO_NETWORK_SYNC' + $nl + 'guiflags = SGF_MULTISTRING' + $nl + 'def      = 0'
 $scrollNew = $scrollOld.Replace('def      = 0', 'def      = 3')
 if (-not $stt.Contains($scrollOld)) { throw "gui.scroll_mode default não encontrado" }
