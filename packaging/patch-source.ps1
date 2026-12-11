@@ -718,16 +718,22 @@ $touchCases = @'
 			int x = (int)(ev.tfinger.x * win_w);
 			int y = (int)(ev.tfinger.y * win_h);
 			UwpTouchFinger *f = UwpFindTouch(ev.tfinger.fingerId);
+			if (f != nullptr && !f->moved && (abs(x - f->last_x) > 4 || abs(y - f->last_y) > 4)) f->moved = true;
+			if (f != nullptr) { f->last_x = x; f->last_y = y; }
 			if (_uwp_touch_count >= 2) {
+				int cx = 0, cy = 0;
+				for (int i = 0; i < _uwp_touch_count; i++) { cx += _uwp_touch_fingers[i].last_x; cy += _uwp_touch_fingers[i].last_y; }
+				cx /= _uwp_touch_count; cy /= _uwp_touch_count;
+				int dy = 0;
 				if (_uwp_two_finger_last_y >= 0) {
-					int dy = y - _uwp_two_finger_last_y;
-					if (dy > 4) _cursor.wheel++;
-					else if (dy < -4) _cursor.wheel--;
+					dy = cy - _uwp_two_finger_last_y;
+					if (dy > 3) _cursor.wheel += dy / 4;
+					else if (dy < -3) _cursor.wheel -= (-dy) / 4;
 				}
-				_uwp_two_finger_last_y = y;
-				char uwp_log[128]; seprintf(uwp_log, lastof(uwp_log), "UWP two-finger motion y=%d wheel=%d", y, (int)_cursor.wheel); OpenTTD_UWP_Log(uwp_log);
+				_uwp_two_finger_last_y = cy;
+				char uwp_log[128]; seprintf(uwp_log, lastof(uwp_log), "UWP two-finger centroid=%d,%d dy=%d wheel=%d", cx, cy, dy, (int)_cursor.wheel); OpenTTD_UWP_Log(uwp_log);
+				HandleMouseEvents();
 			} else if (f != nullptr) {
-				if (!f->moved && (abs(x - f->last_x) > 8 || abs(y - f->last_y) > 8)) f->moved = true;
 				if (f->moved) {
 					if (!f->button_down) {
 						_left_button_down = true;
