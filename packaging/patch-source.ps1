@@ -667,6 +667,7 @@ Set-Content -Path $bg -Value $bgc -NoNewline
 $fio = "openttd/src/fileio.cpp"
 $fioTxt = Get-Content $fio -Raw
 $fioTxt = $fioTxt.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl + 'extern "C" void OpenTTD_UWP_Log(const char *);')
+$fioTxt = $fioTxt.Replace('FioCreateDirectory(_personal_dir);', 'FioCreateDirectory(_personal_dir);' + $nl + 'OpenTTD_UWP_Log(("UWP personal dir: " + _personal_dir).c_str());' + $nl + 'OpenTTD_UWP_Log(("UWP save dir: " + FioGetDirectory(SP_PERSONAL_DIR, SAVE_DIR)).c_str());' + $nl + 'OpenTTD_UWP_Log(("UWP autosave dir: " + FioGetDirectory(SP_PERSONAL_DIR, AUTOSAVE_DIR)).c_str());')
 $fioOld = '	f = fopen(buf.c_str(), mode);'
 $fioNew = '	if (mode[0] == ''w'' || mode[0] == ''a'') {' + $nl + '		size_t uwp_pos = buf.find_last_of(PATHSEPCHAR);' + $nl + '		if (uwp_pos != std::string::npos) FioCreateDirectory(buf.substr(0, uwp_pos));' + $nl + '		OpenTTD_UWP_Log(buf.c_str());' + $nl + '	}' + $nl + '	f = fopen(buf.c_str(), mode);'
 if (-not $fioTxt.Contains($fioOld)) { throw "FioFOpenFileSp fopen não encontrado" }
