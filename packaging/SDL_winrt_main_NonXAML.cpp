@@ -88,6 +88,19 @@ static void LogLine(const char *s)
 
 int openttd_main(int argc, char ** const argv);
 
+static std::wstring g_uwp_local_path;
+
+extern "C" const wchar_t *OpenTTD_UWP_LocalPath()
+{
+    if (g_uwp_local_path.empty()) {
+        try {
+            g_uwp_local_path = ApplicationData::Current->LocalFolder->Path->Data();
+        } catch (...) {
+        }
+    }
+    return g_uwp_local_path.c_str();
+}
+
 extern "C" void OpenTTD_UWP_Log(const char *s) { LogLine(s); }
 
 extern "C" int SDL_main(int argc, char *argv[])
