@@ -63,4 +63,10 @@ O usuário quer jogar no Lumia 640 LTE como no port Android: o dedo é o mouse. 
 
 ## Resposta do usuário
 
-- “Só 1 clique”: um toque direto já gera o clique, sem gesto extra. Portanto **mantemos a síntese de mouse da SDL** para tap/arrasto básicos e o trabalho se limita a long-press para botão direito e rolagem com dois dedos, com deduplicação para não duplicar eventos.
+- “Só 1 clique”: um toque direto já gera o clique, sem gesto extra. Portanto **mantemos a síntese de mouse da SDL** para tap/arrasto básicos.
+
+## Decisão final do usuário
+
+- Depois dos testes no aparelho, o usuário optou por **não usar pinça**: o zoom passa a ser feito pelos botões `+`/`-` do HUD, porque o zoom por estágios é a lógica natural do OpenTTD.
+- Arrastar com um dedo foi mantido como **movimento do mapa** (`gui.scroll_mode = VSM_MAP_LMB`).
+- O patch de gestos de pinça foi removido; os eventos de mouse sintético da SDL continuam cuidando de clique e arrasto.
