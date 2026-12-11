@@ -316,7 +316,7 @@ function Add-LogBefore([string]$source, [string]$needle, [string]$label) {
     return [regex]::Replace($source, $pattern, $evaluator, 1)
 }
 $oc = Add-LogAround $oc "LoadFromConfig(true);" "LoadFromConfig"
-$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 4; // UWP ARM: 4 * 8 / 8 = 4 MiB com blitter 8bpp' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 4");' + $nl + '    blitter = "8bpp-simple";' + $nl + '    OpenTTD_UWP_Log("UWP blitter 8bpp-simple");' + $nl + '    _cur_resolution.width = 1280;' + $nl + '    _cur_resolution.height = 720;' + $nl + '    _fullscreen = true;' + $nl + '    OpenTTD_UWP_Log("UWP resolution 1280x720");' + $nl + '    _savegame_format[0] = (char)''n''; _savegame_format[1] = (char)''o''; _savegame_format[2] = (char)''n''; _savegame_format[3] = (char)''e''; _savegame_format[4] = 0;' + $nl + '    OpenTTD_UWP_Log("UWP save format none");' + $nl + '    _settings_client.gui.scroll_mode = VSM_MAP_LMB;' + $nl + '    OpenTTD_UWP_Log("UWP scroll mode LMB");' + $nl + '    _settings_client.gui.refresh_rate = 30;' + $nl + '    OpenTTD_UWP_Log("UWP refresh rate 30");' + $nl + '    _settings_client.gui.sprite_zoom_min = ZOOM_LVL_OUT_4X;' + $nl + '    OpenTTD_UWP_Log("UWP sprite zoom min OUT_4X");' + $nl + '    _settings_client.gui.zoom_min = ZOOM_LVL_OUT_2X;' + $nl + '    OpenTTD_UWP_Log("UWP viewport zoom min OUT_2X");')
+$oc = $oc.Replace('OpenTTD_UWP_Log("after LoadFromConfig");', 'OpenTTD_UWP_Log("after LoadFromConfig");' + $nl + '    _sprite_cache_size = 4; // UWP ARM: 4 * 8 / 8 = 4 MiB com blitter 8bpp' + $nl + '    OpenTTD_UWP_Log("UWP sprite cache capped to 4");' + $nl + '    blitter = "8bpp-simple";' + $nl + '    OpenTTD_UWP_Log("UWP blitter 8bpp-simple");' + $nl + '    _cur_resolution.width = 960;' + $nl + '    _cur_resolution.height = 540;' + $nl + '    _fullscreen = true;' + $nl + '    OpenTTD_UWP_Log("UWP internal resolution 960x540");' + $nl + '    _savegame_format[0] = (char)''n''; _savegame_format[1] = (char)''o''; _savegame_format[2] = (char)''n''; _savegame_format[3] = (char)''e''; _savegame_format[4] = 0;' + $nl + '    OpenTTD_UWP_Log("UWP save format none");' + $nl + '    _settings_client.gui.scroll_mode = VSM_MAP_LMB;' + $nl + '    OpenTTD_UWP_Log("UWP scroll mode LMB");' + $nl + '    _settings_client.gui.refresh_rate = 30;' + $nl + '    OpenTTD_UWP_Log("UWP refresh rate 30");' + $nl + '    _settings_client.gui.sprite_zoom_min = ZOOM_LVL_OUT_4X;' + $nl + '    OpenTTD_UWP_Log("UWP sprite zoom min OUT_4X");' + $nl + '    _settings_client.gui.zoom_min = ZOOM_LVL_OUT_2X;' + $nl + '    OpenTTD_UWP_Log("UWP viewport zoom min OUT_2X");')
 $oc = Add-LogAround $oc "InitializeLanguagePacks();" "InitializeLanguagePacks"
 $oc = Add-LogAround $oc "InitFreeType(false);" "InitFreeType"
 $oc = Add-LogAround $oc "InitWindowSystem();" "InitWindowSystem"
@@ -436,7 +436,7 @@ $svc = $svc.Replace('#include "safeguards.h"', '#include "safeguards.h"' + $nl +
 $modeNeedle = 'static void GetAvailableVideoMode(uint *w, uint *h)'
 $modeLf = $modeNeedle + "`n" + '{'
 $modeCr = $modeNeedle + "`r`n" + '{'
-$modeRepl = $modeLf + $nl + '#ifdef OTTD_UWP' + $nl + '    *w = 1280; *h = 720;' + $nl + '    char uwp_mode_buf[128]; sprintf_s(uwp_mode_buf, sizeof(uwp_mode_buf), "UWP mode forced %ux%u", *w, *h); OpenTTD_UWP_Log(uwp_mode_buf);' + $nl + '    return;' + $nl + '#endif'
+$modeRepl = $modeLf + $nl + '#ifdef OTTD_UWP' + $nl + '    *w = 960; *h = 540;' + $nl + '    char uwp_mode_buf[128]; sprintf_s(uwp_mode_buf, sizeof(uwp_mode_buf), "UWP mode forced %ux%u", *w, *h); OpenTTD_UWP_Log(uwp_mode_buf);' + $nl + '    return;' + $nl + '#endif'
 if ($svc.Contains($modeLf)) { $svc = $svc.Replace($modeLf, $modeRepl) }
 elseif ($svc.Contains($modeCr)) { $svc = $svc.Replace($modeCr, $modeRepl) }
 else { throw "GetAvailableVideoMode não encontrado" }
@@ -614,6 +614,8 @@ bool VideoDriver_SDL_Default::AllocateBackingStore(int w, int h, bool force)
             OpenTTD_UWP_Log(renderer_info.name);
         }
         SDL_SetRenderDrawColor(_uwp_renderer, 0, 0, 0, 255);
+        // Renderiza em 960x540 e escala para 1280x720; a SDL mapeia o toque.
+        SDL_RenderSetLogicalSize(_uwp_renderer, 960, 540);
     }
 
     if (!force && _sdl_real_surface != nullptr && w == _sdl_real_surface->w && h == _sdl_real_surface->h) return false;

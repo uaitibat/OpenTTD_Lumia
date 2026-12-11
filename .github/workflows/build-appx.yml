@@ -15,7 +15,7 @@ concurrency:
 
 env:
   OTTD_REF: 1.11.2
-  APP_VERSION: 1.11.2.68
+  APP_VERSION: 1.11.2.69
   RELEASE_TAG: lumia-latest
   ASSET_NAME: OpenTTD-Lumia-arm.appx
   VCPKG_FORCE_SYSTEM_BINARIES: '1'
